@@ -71,9 +71,13 @@ type options struct {
 	httpClient  *http.Client
 	dialTimeout time.Duration
 	keepalive   time.Duration
+	caps        []string
 }
 
 type Option func(*options)
+
+// WithCapabilities sends optional features this client supports in Hello (e.g. "client-actions").
+func WithCapabilities(caps ...string) Option { return func(o *options) { o.caps = caps } }
 
 // WithToken sets the bearer token (required on TCP, optional on the local Unix socket).
 func WithToken(t string) Option { return func(o *options) { o.token = t } }
@@ -204,7 +208,7 @@ func (c *Client) connect(ctx context.Context) (*websocket.Conn, *domestiquev1.We
 	ws.SetReadLimit(256 << 20)
 	hello := &domestiquev1.ClientFrame{Frame: &domestiquev1.ClientFrame_Hello{Hello: &domestiquev1.Hello{
 		ProtocolVersion: domestiquev1.ProtocolVersion_PROTOCOL_VERSION_1, ClientId: c.opts.clientID,
-		ClientName: c.opts.clientName, Token: c.opts.token,
+		ClientName: c.opts.clientName, Token: c.opts.token, Capabilities: c.opts.caps,
 	}}}
 	if err := writeFrame(dctx, ws, hello); err != nil {
 		ws.CloseNow()

@@ -34,13 +34,18 @@ func workspaceEnv(ws *domestiquev1.Workspace, repo *domestiquev1.Repository) map
 	return env
 }
 
-func systemPrompt(ws *domestiquev1.Workspace, repo *domestiquev1.Repository) string {
-	return fmt.Sprintf(`You are working inside Domestique, in an isolated git worktree for the %q repository.
+func systemPrompt(ws *domestiquev1.Workspace, repo *domestiquev1.Repository, withTools bool) string {
+	p := fmt.Sprintf(`You are working inside Domestique, in an isolated git worktree for the %q repository.
 - Worktree: %s
 - Branch: %s (branched from origin/%s)
 - This workspace owns ports %d-%d ($DOMESTIQUE_PORT is the first). Use them for any dev servers so parallel workspaces don't collide.
 - The user previews, runs tasks, and ships (a pull request, or a push straight to the default branch) from the Domestique UI, so don't push or open PRs unless asked.`,
 		repo.Name, ws.Path, ws.Branch, repo.DefaultBranch, ws.PortBase, ws.PortBase+portCount-1)
+	if withTools {
+		p += `
+- The "domestique" MCP tools drive what the user sees in Domestique. For a task with more than a couple of steps, plan it with todo_set, call todo_start before each step and todo_done when it's finished. Use show_artifact to show pages, documents, diagrams or the running app, and the run_* tools (not your own shell) to start, restart or read the dev stack's tasks.`
+	}
+	return p
 }
 
 // Default port range for workspaces. Domestique keeps other ranges for other kinds of workspace

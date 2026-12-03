@@ -932,6 +932,110 @@ public nonisolated enum Proto_McpTransport: SwiftProtobuf.Enum, Swift.CaseIterab
 
 }
 
+public nonisolated enum Proto_TodoStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case pending // = 1
+  case inProgress // = 2
+  case done // = 3
+  case blocked // = 4
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .pending
+    case 2: self = .inProgress
+    case 3: self = .done
+    case 4: self = .blocked
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .pending: return 1
+    case .inProgress: return 2
+    case .done: return 3
+    case .blocked: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Proto_TodoStatus] = [
+    .unspecified,
+    .pending,
+    .inProgress,
+    .done,
+    .blocked,
+  ]
+
+}
+
+public nonisolated enum Proto_ArtifactFormat: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case html // = 1
+  case markdown // = 2
+  case svg // = 3
+
+  /// media_type says which (image/png, image/jpeg, ...).
+  case image // = 4
+  case text // = 5
+
+  /// A live page, e.g. the dev server: `url` is set and there is no content.
+  case url // = 6
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .html
+    case 2: self = .markdown
+    case 3: self = .svg
+    case 4: self = .image
+    case 5: self = .text
+    case 6: self = .url
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .html: return 1
+    case .markdown: return 2
+    case .svg: return 3
+    case .image: return 4
+    case .text: return 5
+    case .url: return 6
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Proto_ArtifactFormat] = [
+    .unspecified,
+    .html,
+    .markdown,
+    .svg,
+    .image,
+    .text,
+    .url,
+  ]
+
+}
+
 public nonisolated struct Proto_ClientFrame: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1158,366 +1262,398 @@ public nonisolated struct Proto_Gap: Sendable {
   public init() {}
 }
 
-public nonisolated struct Proto_Request: @unchecked Sendable {
+public nonisolated struct Proto_Request: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// Chosen by the client, unique per connection. Echoed in the Response.
-  public var id: UInt64 {
-    get {_storage._id}
-    set {_uniqueStorage()._id = newValue}
-  }
+  public var id: UInt64 = 0
 
   /// Optional. Requests that create things (CreateWorkspace, OpenSession, SendMessage) with the same
   /// key within 10 minutes return the original result instead of running twice.
-  public var idempotencyKey: String {
-    get {_storage._idempotencyKey}
-    set {_uniqueStorage()._idempotencyKey = newValue}
-  }
+  public var idempotencyKey: String = String()
 
-  public var command: OneOf_Command? {
-    get {return _storage._command}
-    set {_uniqueStorage()._command = newValue}
-  }
+  public var command: Proto_Request.OneOf_Command? = nil
 
   public var getServerInfo: Proto_GetServerInfo {
     get {
-      if case .getServerInfo(let v)? = _storage._command {return v}
+      if case .getServerInfo(let v)? = command {return v}
       return Proto_GetServerInfo()
     }
-    set {_uniqueStorage()._command = .getServerInfo(newValue)}
+    set {command = .getServerInfo(newValue)}
   }
 
   public var subscribe: Proto_Subscribe {
     get {
-      if case .subscribe(let v)? = _storage._command {return v}
+      if case .subscribe(let v)? = command {return v}
       return Proto_Subscribe()
     }
-    set {_uniqueStorage()._command = .subscribe(newValue)}
+    set {command = .subscribe(newValue)}
   }
 
   public var unsubscribe: Proto_Unsubscribe {
     get {
-      if case .unsubscribe(let v)? = _storage._command {return v}
+      if case .unsubscribe(let v)? = command {return v}
       return Proto_Unsubscribe()
     }
-    set {_uniqueStorage()._command = .unsubscribe(newValue)}
+    set {command = .unsubscribe(newValue)}
   }
 
   public var listRepositories: Proto_ListRepositories {
     get {
-      if case .listRepositories(let v)? = _storage._command {return v}
+      if case .listRepositories(let v)? = command {return v}
       return Proto_ListRepositories()
     }
-    set {_uniqueStorage()._command = .listRepositories(newValue)}
+    set {command = .listRepositories(newValue)}
   }
 
   public var addRepository: Proto_AddRepository {
     get {
-      if case .addRepository(let v)? = _storage._command {return v}
+      if case .addRepository(let v)? = command {return v}
       return Proto_AddRepository()
     }
-    set {_uniqueStorage()._command = .addRepository(newValue)}
+    set {command = .addRepository(newValue)}
   }
 
   public var removeRepository: Proto_RemoveRepository {
     get {
-      if case .removeRepository(let v)? = _storage._command {return v}
+      if case .removeRepository(let v)? = command {return v}
       return Proto_RemoveRepository()
     }
-    set {_uniqueStorage()._command = .removeRepository(newValue)}
+    set {command = .removeRepository(newValue)}
   }
 
   public var listWorkspaces: Proto_ListWorkspaces {
     get {
-      if case .listWorkspaces(let v)? = _storage._command {return v}
+      if case .listWorkspaces(let v)? = command {return v}
       return Proto_ListWorkspaces()
     }
-    set {_uniqueStorage()._command = .listWorkspaces(newValue)}
+    set {command = .listWorkspaces(newValue)}
   }
 
   public var createWorkspace: Proto_CreateWorkspace {
     get {
-      if case .createWorkspace(let v)? = _storage._command {return v}
+      if case .createWorkspace(let v)? = command {return v}
       return Proto_CreateWorkspace()
     }
-    set {_uniqueStorage()._command = .createWorkspace(newValue)}
+    set {command = .createWorkspace(newValue)}
   }
 
   public var archiveWorkspace: Proto_ArchiveWorkspace {
     get {
-      if case .archiveWorkspace(let v)? = _storage._command {return v}
+      if case .archiveWorkspace(let v)? = command {return v}
       return Proto_ArchiveWorkspace()
     }
-    set {_uniqueStorage()._command = .archiveWorkspace(newValue)}
+    set {command = .archiveWorkspace(newValue)}
   }
 
   public var deleteWorkspace: Proto_DeleteWorkspace {
     get {
-      if case .deleteWorkspace(let v)? = _storage._command {return v}
+      if case .deleteWorkspace(let v)? = command {return v}
       return Proto_DeleteWorkspace()
     }
-    set {_uniqueStorage()._command = .deleteWorkspace(newValue)}
+    set {command = .deleteWorkspace(newValue)}
   }
 
   public var importWorkspace: Proto_ImportWorkspace {
     get {
-      if case .importWorkspace(let v)? = _storage._command {return v}
+      if case .importWorkspace(let v)? = command {return v}
       return Proto_ImportWorkspace()
     }
-    set {_uniqueStorage()._command = .importWorkspace(newValue)}
+    set {command = .importWorkspace(newValue)}
   }
 
   public var openSession: Proto_OpenSession {
     get {
-      if case .openSession(let v)? = _storage._command {return v}
+      if case .openSession(let v)? = command {return v}
       return Proto_OpenSession()
     }
-    set {_uniqueStorage()._command = .openSession(newValue)}
+    set {command = .openSession(newValue)}
   }
 
   public var closeSession: Proto_CloseSession {
     get {
-      if case .closeSession(let v)? = _storage._command {return v}
+      if case .closeSession(let v)? = command {return v}
       return Proto_CloseSession()
     }
-    set {_uniqueStorage()._command = .closeSession(newValue)}
+    set {command = .closeSession(newValue)}
   }
 
   public var sendMessage: Proto_SendMessage {
     get {
-      if case .sendMessage(let v)? = _storage._command {return v}
+      if case .sendMessage(let v)? = command {return v}
       return Proto_SendMessage()
     }
-    set {_uniqueStorage()._command = .sendMessage(newValue)}
+    set {command = .sendMessage(newValue)}
   }
 
   public var interrupt: Proto_Interrupt {
     get {
-      if case .interrupt(let v)? = _storage._command {return v}
+      if case .interrupt(let v)? = command {return v}
       return Proto_Interrupt()
     }
-    set {_uniqueStorage()._command = .interrupt(newValue)}
+    set {command = .interrupt(newValue)}
   }
 
   public var respondApproval: Proto_RespondApproval {
     get {
-      if case .respondApproval(let v)? = _storage._command {return v}
+      if case .respondApproval(let v)? = command {return v}
       return Proto_RespondApproval()
     }
-    set {_uniqueStorage()._command = .respondApproval(newValue)}
+    set {command = .respondApproval(newValue)}
   }
 
   public var answerQuestion: Proto_AnswerQuestion {
     get {
-      if case .answerQuestion(let v)? = _storage._command {return v}
+      if case .answerQuestion(let v)? = command {return v}
       return Proto_AnswerQuestion()
     }
-    set {_uniqueStorage()._command = .answerQuestion(newValue)}
+    set {command = .answerQuestion(newValue)}
   }
 
   public var updateSession: Proto_UpdateSession {
     get {
-      if case .updateSession(let v)? = _storage._command {return v}
+      if case .updateSession(let v)? = command {return v}
       return Proto_UpdateSession()
     }
-    set {_uniqueStorage()._command = .updateSession(newValue)}
+    set {command = .updateSession(newValue)}
   }
 
   public var listModels: Proto_ListModels {
     get {
-      if case .listModels(let v)? = _storage._command {return v}
+      if case .listModels(let v)? = command {return v}
       return Proto_ListModels()
     }
-    set {_uniqueStorage()._command = .listModels(newValue)}
+    set {command = .listModels(newValue)}
   }
 
   public var getTranscript: Proto_GetTranscript {
     get {
-      if case .getTranscript(let v)? = _storage._command {return v}
+      if case .getTranscript(let v)? = command {return v}
       return Proto_GetTranscript()
     }
-    set {_uniqueStorage()._command = .getTranscript(newValue)}
+    set {command = .getTranscript(newValue)}
   }
 
   public var reopenSession: Proto_ReopenSession {
     get {
-      if case .reopenSession(let v)? = _storage._command {return v}
+      if case .reopenSession(let v)? = command {return v}
       return Proto_ReopenSession()
     }
-    set {_uniqueStorage()._command = .reopenSession(newValue)}
+    set {command = .reopenSession(newValue)}
   }
 
   public var getDiff: Proto_GetDiff {
     get {
-      if case .getDiff(let v)? = _storage._command {return v}
+      if case .getDiff(let v)? = command {return v}
       return Proto_GetDiff()
     }
-    set {_uniqueStorage()._command = .getDiff(newValue)}
+    set {command = .getDiff(newValue)}
   }
 
   public var listFiles: Proto_ListFiles {
     get {
-      if case .listFiles(let v)? = _storage._command {return v}
+      if case .listFiles(let v)? = command {return v}
       return Proto_ListFiles()
     }
-    set {_uniqueStorage()._command = .listFiles(newValue)}
+    set {command = .listFiles(newValue)}
   }
 
   public var readFile: Proto_ReadFile {
     get {
-      if case .readFile(let v)? = _storage._command {return v}
+      if case .readFile(let v)? = command {return v}
       return Proto_ReadFile()
     }
-    set {_uniqueStorage()._command = .readFile(newValue)}
+    set {command = .readFile(newValue)}
   }
 
   /// Sandbox providers and their sandboxes (see "Sandboxes" below).
   public var listSandboxProviders: Proto_ListSandboxProviders {
     get {
-      if case .listSandboxProviders(let v)? = _storage._command {return v}
+      if case .listSandboxProviders(let v)? = command {return v}
       return Proto_ListSandboxProviders()
     }
-    set {_uniqueStorage()._command = .listSandboxProviders(newValue)}
+    set {command = .listSandboxProviders(newValue)}
   }
 
   public var saveSandboxProvider: Proto_SaveSandboxProvider {
     get {
-      if case .saveSandboxProvider(let v)? = _storage._command {return v}
+      if case .saveSandboxProvider(let v)? = command {return v}
       return Proto_SaveSandboxProvider()
     }
-    set {_uniqueStorage()._command = .saveSandboxProvider(newValue)}
+    set {command = .saveSandboxProvider(newValue)}
   }
 
   public var removeSandboxProvider: Proto_RemoveSandboxProvider {
     get {
-      if case .removeSandboxProvider(let v)? = _storage._command {return v}
+      if case .removeSandboxProvider(let v)? = command {return v}
       return Proto_RemoveSandboxProvider()
     }
-    set {_uniqueStorage()._command = .removeSandboxProvider(newValue)}
+    set {command = .removeSandboxProvider(newValue)}
   }
 
   public var listSandboxes: Proto_ListSandboxes {
     get {
-      if case .listSandboxes(let v)? = _storage._command {return v}
+      if case .listSandboxes(let v)? = command {return v}
       return Proto_ListSandboxes()
     }
-    set {_uniqueStorage()._command = .listSandboxes(newValue)}
+    set {command = .listSandboxes(newValue)}
   }
 
   public var getSandbox: Proto_GetSandbox {
     get {
-      if case .getSandbox(let v)? = _storage._command {return v}
+      if case .getSandbox(let v)? = command {return v}
       return Proto_GetSandbox()
     }
-    set {_uniqueStorage()._command = .getSandbox(newValue)}
+    set {command = .getSandbox(newValue)}
   }
 
   public var createSandbox: Proto_CreateSandbox {
     get {
-      if case .createSandbox(let v)? = _storage._command {return v}
+      if case .createSandbox(let v)? = command {return v}
       return Proto_CreateSandbox()
     }
-    set {_uniqueStorage()._command = .createSandbox(newValue)}
+    set {command = .createSandbox(newValue)}
   }
 
   public var changeSandbox: Proto_ChangeSandbox {
     get {
-      if case .changeSandbox(let v)? = _storage._command {return v}
+      if case .changeSandbox(let v)? = command {return v}
       return Proto_ChangeSandbox()
     }
-    set {_uniqueStorage()._command = .changeSandbox(newValue)}
+    set {command = .changeSandbox(newValue)}
   }
 
   public var openSandboxAccess: Proto_OpenSandboxAccess {
     get {
-      if case .openSandboxAccess(let v)? = _storage._command {return v}
+      if case .openSandboxAccess(let v)? = command {return v}
       return Proto_OpenSandboxAccess()
     }
-    set {_uniqueStorage()._command = .openSandboxAccess(newValue)}
+    set {command = .openSandboxAccess(newValue)}
   }
 
   /// MCP servers handed to agents (see "MCP servers" below).
   public var listMcpServers: Proto_ListMcpServers {
     get {
-      if case .listMcpServers(let v)? = _storage._command {return v}
+      if case .listMcpServers(let v)? = command {return v}
       return Proto_ListMcpServers()
     }
-    set {_uniqueStorage()._command = .listMcpServers(newValue)}
+    set {command = .listMcpServers(newValue)}
   }
 
   public var saveMcpServer: Proto_SaveMcpServer {
     get {
-      if case .saveMcpServer(let v)? = _storage._command {return v}
+      if case .saveMcpServer(let v)? = command {return v}
       return Proto_SaveMcpServer()
     }
-    set {_uniqueStorage()._command = .saveMcpServer(newValue)}
+    set {command = .saveMcpServer(newValue)}
   }
 
   public var removeMcpServer: Proto_RemoveMcpServer {
     get {
-      if case .removeMcpServer(let v)? = _storage._command {return v}
+      if case .removeMcpServer(let v)? = command {return v}
       return Proto_RemoveMcpServer()
     }
-    set {_uniqueStorage()._command = .removeMcpServer(newValue)}
+    set {command = .removeMcpServer(newValue)}
   }
 
   public var resolveMcpConfig: Proto_ResolveMcpConfig {
     get {
-      if case .resolveMcpConfig(let v)? = _storage._command {return v}
+      if case .resolveMcpConfig(let v)? = command {return v}
       return Proto_ResolveMcpConfig()
     }
-    set {_uniqueStorage()._command = .resolveMcpConfig(newValue)}
+    set {command = .resolveMcpConfig(newValue)}
+  }
+
+  /// Domestique's own tools for agents, and what clients do for them (see "Agent tools" below).
+  public var callAgentTool: Proto_CallAgentTool {
+    get {
+      if case .callAgentTool(let v)? = command {return v}
+      return Proto_CallAgentTool()
+    }
+    set {command = .callAgentTool(newValue)}
+  }
+
+  public var completeClientAction: Proto_CompleteClientAction {
+    get {
+      if case .completeClientAction(let v)? = command {return v}
+      return Proto_CompleteClientAction()
+    }
+    set {command = .completeClientAction(newValue)}
+  }
+
+  public var saveTodos: Proto_SaveTodos {
+    get {
+      if case .saveTodos(let v)? = command {return v}
+      return Proto_SaveTodos()
+    }
+    set {command = .saveTodos(newValue)}
+  }
+
+  public var getArtifact: Proto_GetArtifact {
+    get {
+      if case .getArtifact(let v)? = command {return v}
+      return Proto_GetArtifact()
+    }
+    set {command = .getArtifact(newValue)}
+  }
+
+  public var removeArtifact: Proto_RemoveArtifact {
+    get {
+      if case .removeArtifact(let v)? = command {return v}
+      return Proto_RemoveArtifact()
+    }
+    set {command = .removeArtifact(newValue)}
   }
 
   /// Running processes (see ProcessTarget).
   public var processInput: Proto_ProcessInput {
     get {
-      if case .processInput(let v)? = _storage._command {return v}
+      if case .processInput(let v)? = command {return v}
       return Proto_ProcessInput()
     }
-    set {_uniqueStorage()._command = .processInput(newValue)}
+    set {command = .processInput(newValue)}
   }
 
   public var resizeProcess: Proto_ResizeProcess {
     get {
-      if case .resizeProcess(let v)? = _storage._command {return v}
+      if case .resizeProcess(let v)? = command {return v}
       return Proto_ResizeProcess()
     }
-    set {_uniqueStorage()._command = .resizeProcess(newValue)}
+    set {command = .resizeProcess(newValue)}
   }
 
   public var signalProcess: Proto_SignalProcess {
     get {
-      if case .signalProcess(let v)? = _storage._command {return v}
+      if case .signalProcess(let v)? = command {return v}
       return Proto_SignalProcess()
     }
-    set {_uniqueStorage()._command = .signalProcess(newValue)}
+    set {command = .signalProcess(newValue)}
   }
 
   public var createToken: Proto_CreateToken {
     get {
-      if case .createToken(let v)? = _storage._command {return v}
+      if case .createToken(let v)? = command {return v}
       return Proto_CreateToken()
     }
-    set {_uniqueStorage()._command = .createToken(newValue)}
+    set {command = .createToken(newValue)}
   }
 
   public var listTokens: Proto_ListTokens {
     get {
-      if case .listTokens(let v)? = _storage._command {return v}
+      if case .listTokens(let v)? = command {return v}
       return Proto_ListTokens()
     }
-    set {_uniqueStorage()._command = .listTokens(newValue)}
+    set {command = .listTokens(newValue)}
   }
 
   public var revokeToken: Proto_RevokeToken {
     get {
-      if case .revokeToken(let v)? = _storage._command {return v}
+      if case .revokeToken(let v)? = command {return v}
       return Proto_RevokeToken()
     }
-    set {_uniqueStorage()._command = .revokeToken(newValue)}
+    set {command = .revokeToken(newValue)}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1561,6 +1697,12 @@ public nonisolated struct Proto_Request: @unchecked Sendable {
     case saveMcpServer(Proto_SaveMcpServer)
     case removeMcpServer(Proto_RemoveMcpServer)
     case resolveMcpConfig(Proto_ResolveMcpConfig)
+    /// Domestique's own tools for agents, and what clients do for them (see "Agent tools" below).
+    case callAgentTool(Proto_CallAgentTool)
+    case completeClientAction(Proto_CompleteClientAction)
+    case saveTodos(Proto_SaveTodos)
+    case getArtifact(Proto_GetArtifact)
+    case removeArtifact(Proto_RemoveArtifact)
     /// Running processes (see ProcessTarget).
     case processInput(Proto_ProcessInput)
     case resizeProcess(Proto_ResizeProcess)
@@ -1572,8 +1714,6 @@ public nonisolated struct Proto_Request: @unchecked Sendable {
   }
 
   public init() {}
-
-  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public nonisolated struct Proto_Response: Sendable {
@@ -1777,6 +1917,22 @@ public nonisolated struct Proto_Response: Sendable {
     set {result = .mcpConfig(newValue)}
   }
 
+  public var agentToolResult: Proto_AgentToolResult {
+    get {
+      if case .agentToolResult(let v)? = result {return v}
+      return Proto_AgentToolResult()
+    }
+    set {result = .agentToolResult(newValue)}
+  }
+
+  public var artifact: Proto_ArtifactContent {
+    get {
+      if case .artifact(let v)? = result {return v}
+      return Proto_ArtifactContent()
+    }
+    set {result = .artifact(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Result: Equatable, Sendable {
@@ -1804,6 +1960,8 @@ public nonisolated struct Proto_Response: Sendable {
     case mcpServers(Proto_McpServerList)
     case mcpServer(Proto_McpServer)
     case mcpConfig(Proto_McpConfig)
+    case agentToolResult(Proto_AgentToolResult)
+    case artifact(Proto_ArtifactContent)
 
   }
 
@@ -2191,6 +2349,16 @@ public nonisolated struct Proto_Event: @unchecked Sendable {
     set {_uniqueStorage()._payload = .sessionRemoved(newValue)}
   }
 
+  /// Sent to one client only (one that said "client-actions" in Hello): something an agent asked
+  /// for that this client owns, e.g. restarting a run task. Answer with CompleteClientAction.
+  public var clientAction: Proto_ClientAction {
+    get {
+      if case .clientAction(let v)? = _storage._payload {return v}
+      return Proto_ClientAction()
+    }
+    set {_uniqueStorage()._payload = .clientAction(newValue)}
+  }
+
   /// Session stream.
   public var itemUpserted: Proto_TranscriptItem {
     get {
@@ -2317,6 +2485,9 @@ public nonisolated struct Proto_Event: @unchecked Sendable {
     case workspaceRemoved(String)
     case sessionUpserted(Proto_Session)
     case sessionRemoved(String)
+    /// Sent to one client only (one that said "client-actions" in Hello): something an agent asked
+    /// for that this client owns, e.g. restarting a run task. Answer with CompleteClientAction.
+    case clientAction(Proto_ClientAction)
     /// Session stream.
     case itemUpserted(Proto_TranscriptItem)
     case appendText(Proto_AppendText)
@@ -2534,49 +2705,109 @@ public nonisolated struct Proto_RemoveRepository: Sendable {
   public init() {}
 }
 
-public nonisolated struct Proto_Workspace: Sendable {
+public nonisolated struct Proto_Workspace: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var id: String = String()
+  public var id: String {
+    get {_storage._id}
+    set {_uniqueStorage()._id = newValue}
+  }
 
-  public var repositoryID: String = String()
+  public var repositoryID: String {
+    get {_storage._repositoryID}
+    set {_uniqueStorage()._repositoryID = newValue}
+  }
 
   /// Short human name, e.g. "galibier". Also the worktree directory name.
-  public var name: String = String()
+  public var name: String {
+    get {_storage._name}
+    set {_uniqueStorage()._name = newValue}
+  }
 
-  public var branch: String = String()
+  public var branch: String {
+    get {_storage._branch}
+    set {_uniqueStorage()._branch = newValue}
+  }
 
-  public var path: String = String()
+  public var path: String {
+    get {_storage._path}
+    set {_uniqueStorage()._path = newValue}
+  }
 
-  public var baseBranch: String = String()
+  public var baseBranch: String {
+    get {_storage._baseBranch}
+    set {_uniqueStorage()._baseBranch = newValue}
+  }
 
-  public var baseCommit: String = String()
+  public var baseCommit: String {
+    get {_storage._baseCommit}
+    set {_uniqueStorage()._baseCommit = newValue}
+  }
 
   /// First of 10 consecutive ports reserved for this workspace (DOMESTIQUE_PORT).
-  public var portBase: Int32 = 0
+  public var portBase: Int32 {
+    get {_storage._portBase}
+    set {_uniqueStorage()._portBase = newValue}
+  }
 
-  public var state: Proto_WorkspaceState = .unspecified
+  public var state: Proto_WorkspaceState {
+    get {_storage._state}
+    set {_uniqueStorage()._state = newValue}
+  }
 
   /// Set when state is FAILED.
-  public var failure: String = String()
+  public var failure: String {
+    get {_storage._failure}
+    set {_uniqueStorage()._failure = newValue}
+  }
 
-  public var createdAtMs: Int64 = 0
+  public var createdAtMs: Int64 {
+    get {_storage._createdAtMs}
+    set {_uniqueStorage()._createdAtMs = newValue}
+  }
 
-  public var prNumber: Int32 = 0
+  public var prNumber: Int32 {
+    get {_storage._prNumber}
+    set {_uniqueStorage()._prNumber = newValue}
+  }
 
-  public var prURL: String = String()
+  public var prURL: String {
+    get {_storage._prURL}
+    set {_uniqueStorage()._prURL = newValue}
+  }
 
-  public var hasUnread_p: Bool = false
+  public var hasUnread_p: Bool {
+    get {_storage._hasUnread_p}
+    set {_uniqueStorage()._hasUnread_p = newValue}
+  }
 
   /// Short free-text name written by an AI from the first prompt, e.g. "Auto-name workspaces". Shown
   /// instead of `name` when set; `name` stays the folder-safe id. Empty until named.
-  public var title: String = String()
+  public var title: String {
+    get {_storage._title}
+    set {_uniqueStorage()._title = newValue}
+  }
+
+  /// The workspace's to-do list, in order. Agents keep it current through their Domestique tools;
+  /// people edit it with SaveTodos.
+  public var todos: [Proto_Todo] {
+    get {_storage._todos}
+    set {_uniqueStorage()._todos = newValue}
+  }
+
+  /// What agents have shown in this workspace, oldest first. Content comes from GetArtifact.
+  public var artifacts: [Proto_Artifact] {
+    get {_storage._artifacts}
+    set {_uniqueStorage()._artifacts = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public nonisolated struct Proto_WorkspaceList: Sendable {
@@ -4343,6 +4574,207 @@ public nonisolated struct Proto_McpConfig: Sendable {
   public init() {}
 }
 
+/// Runs one of the Domestique tools on behalf of a session (what `domestique mcp` sends).
+public nonisolated struct Proto_CallAgentTool: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var sessionID: String = String()
+
+  /// e.g. "todo_start".
+  public var name: String = String()
+
+  /// The tool's arguments as a JSON object.
+  public var argumentsJson: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Proto_AgentToolResult: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// What the agent reads back.
+  public var text: String = String()
+
+  public var isError: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// A request from an agent that a client carries out (the run dock and pull requests live in the
+/// Mac app). The server picks one connected client that sent the "client-actions" capability.
+public nonisolated struct Proto_ClientAction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var id: String = String()
+
+  public var workspaceID: String = String()
+
+  public var sessionID: String = String()
+
+  /// run.status, run.start, run.stop, run.restart, run.logs, git.status, ship.instructions,
+  /// ship.link_pr, ship.merge, ship.ci_failures, notify. Clients answer unknown kinds with an error.
+  public var kind: String = String()
+
+  /// A JSON object (the tool's arguments).
+  public var argumentsJson: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Proto_CompleteClientAction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var id: String = String()
+
+  public var isError: Bool = false
+
+  /// Shown to the agent as the tool's result.
+  public var text: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Proto_Todo: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Short and stable, e.g. "t3". Assigned by the server when empty.
+  public var id: String = String()
+
+  public var content: String = String()
+
+  public var status: Proto_TodoStatus = .unspecified
+
+  /// Optional: what was done, or why it's blocked.
+  public var note: String = String()
+
+  /// The session that last changed it; empty when a person did.
+  public var sessionID: String = String()
+
+  public var updatedAtMs: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Replaces a workspace's to-do list (a person editing it). Returns the Workspace.
+public nonisolated struct Proto_SaveTodos: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var workspaceID: String = String()
+
+  public var todos: [Proto_Todo] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Proto_Artifact: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var id: String = String()
+
+  public var title: String = String()
+
+  public var format: Proto_ArtifactFormat = .unspecified
+
+  public var mediaType: String = String()
+
+  /// The session that showed it.
+  public var sessionID: String = String()
+
+  public var updatedAtMs: Int64 = 0
+
+  /// Bumped each time the agent shows it again with new content.
+  public var version: UInt32 = 0
+
+  public var size: Int64 = 0
+
+  /// The file it was read from, if any (as the agent gave it).
+  public var sourcePath: String = String()
+
+  /// URL artifacts only.
+  public var url: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Proto_GetArtifact: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var workspaceID: String = String()
+
+  public var artifactID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Proto_ArtifactContent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var artifact: Proto_Artifact {
+    get {_artifact ?? Proto_Artifact()}
+    set {_artifact = newValue}
+  }
+  /// Returns true if `artifact` has been explicitly set.
+  public var hasArtifact: Bool {self._artifact != nil}
+  /// Clears the value of `artifact`. Subsequent reads from it will return its default value.
+  public mutating func clearArtifact() {self._artifact = nil}
+
+  public var data: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _artifact: Proto_Artifact? = nil
+}
+
+public nonisolated struct Proto_RemoveArtifact: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var workspaceID: String = String()
+
+  public var artifactID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "domestique.v1"
@@ -4421,6 +4853,14 @@ nonisolated extension Proto_SandboxAction: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Proto_McpTransport: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MCP_TRANSPORT_UNSPECIFIED\0\u{1}MCP_TRANSPORT_STDIO\0\u{1}MCP_TRANSPORT_HTTP\0\u{1}MCP_TRANSPORT_SSE\0")
+}
+
+nonisolated extension Proto_TodoStatus: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TODO_STATUS_UNSPECIFIED\0\u{1}TODO_STATUS_PENDING\0\u{1}TODO_STATUS_IN_PROGRESS\0\u{1}TODO_STATUS_DONE\0\u{1}TODO_STATUS_BLOCKED\0")
+}
+
+nonisolated extension Proto_ArtifactFormat: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ARTIFACT_FORMAT_UNSPECIFIED\0\u{1}ARTIFACT_FORMAT_HTML\0\u{1}ARTIFACT_FORMAT_MARKDOWN\0\u{1}ARTIFACT_FORMAT_SVG\0\u{1}ARTIFACT_FORMAT_IMAGE\0\u{1}ARTIFACT_FORMAT_TEXT\0\u{1}ARTIFACT_FORMAT_URL\0")
 }
 
 nonisolated extension Proto_ClientFrame: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -4884,796 +5324,841 @@ nonisolated extension Proto_Gap: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}idempotency_key\0\u{4}\u{8}get_server_info\0\u{1}subscribe\0\u{1}unsubscribe\0\u{4}\u{8}list_repositories\0\u{3}add_repository\0\u{3}remove_repository\0\u{4}\u{8}list_workspaces\0\u{3}create_workspace\0\u{3}archive_workspace\0\u{3}delete_workspace\0\u{3}import_workspace\0\u{4}\u{6}open_session\0\u{3}close_session\0\u{3}send_message\0\u{1}interrupt\0\u{3}respond_approval\0\u{3}answer_question\0\u{3}update_session\0\u{3}list_models\0\u{3}get_transcript\0\u{3}reopen_session\0\u{3}process_input\0\u{3}resize_process\0\u{3}signal_process\0\u{4}\u{8}get_diff\0\u{3}list_files\0\u{3}read_file\0\u{4}\u{12}list_sandbox_providers\0\u{3}save_sandbox_provider\0\u{3}remove_sandbox_provider\0\u{3}list_sandboxes\0\u{3}get_sandbox\0\u{3}create_sandbox\0\u{3}change_sandbox\0\u{3}open_sandbox_access\0\u{4}\u{3}create_token\0\u{3}list_tokens\0\u{3}revoke_token\0\u{4}\u{8}list_mcp_servers\0\u{3}save_mcp_server\0\u{3}remove_mcp_server\0\u{3}resolve_mcp_config\0\u{c}F\u{1}\u{a}\u{c}Y\u{1}\u{1}")
-
-  fileprivate class _StorageClass {
-    var _id: UInt64 = 0
-    var _idempotencyKey: String = String()
-    var _command: Proto_Request.OneOf_Command?
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _id = source._id
-      _idempotencyKey = source._idempotencyKey
-      _command = source._command
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}idempotency_key\0\u{4}\u{8}get_server_info\0\u{1}subscribe\0\u{1}unsubscribe\0\u{4}\u{8}list_repositories\0\u{3}add_repository\0\u{3}remove_repository\0\u{4}\u{8}list_workspaces\0\u{3}create_workspace\0\u{3}archive_workspace\0\u{3}delete_workspace\0\u{3}import_workspace\0\u{4}\u{6}open_session\0\u{3}close_session\0\u{3}send_message\0\u{1}interrupt\0\u{3}respond_approval\0\u{3}answer_question\0\u{3}update_session\0\u{3}list_models\0\u{3}get_transcript\0\u{3}reopen_session\0\u{3}process_input\0\u{3}resize_process\0\u{3}signal_process\0\u{4}\u{8}get_diff\0\u{3}list_files\0\u{3}read_file\0\u{4}\u{12}list_sandbox_providers\0\u{3}save_sandbox_provider\0\u{3}remove_sandbox_provider\0\u{3}list_sandboxes\0\u{3}get_sandbox\0\u{3}create_sandbox\0\u{3}change_sandbox\0\u{3}open_sandbox_access\0\u{4}\u{3}create_token\0\u{3}list_tokens\0\u{3}revoke_token\0\u{4}\u{8}list_mcp_servers\0\u{3}save_mcp_server\0\u{3}remove_mcp_server\0\u{3}resolve_mcp_config\0\u{4}\u{7}call_agent_tool\0\u{3}complete_client_action\0\u{3}save_todos\0\u{3}get_artifact\0\u{3}remove_artifact\0\u{c}F\u{1}\u{a}\u{c}Y\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularUInt64Field(value: &_storage._id) }()
-        case 2: try { try decoder.decodeSingularStringField(value: &_storage._idempotencyKey) }()
-        case 10: try {
-          var v: Proto_GetServerInfo?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .getServerInfo(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .getServerInfo(v)
-          }
-        }()
-        case 11: try {
-          var v: Proto_Subscribe?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .subscribe(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .subscribe(v)
-          }
-        }()
-        case 12: try {
-          var v: Proto_Unsubscribe?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .unsubscribe(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .unsubscribe(v)
-          }
-        }()
-        case 20: try {
-          var v: Proto_ListRepositories?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .listRepositories(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .listRepositories(v)
-          }
-        }()
-        case 21: try {
-          var v: Proto_AddRepository?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .addRepository(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .addRepository(v)
-          }
-        }()
-        case 22: try {
-          var v: Proto_RemoveRepository?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .removeRepository(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .removeRepository(v)
-          }
-        }()
-        case 30: try {
-          var v: Proto_ListWorkspaces?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .listWorkspaces(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .listWorkspaces(v)
-          }
-        }()
-        case 31: try {
-          var v: Proto_CreateWorkspace?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .createWorkspace(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .createWorkspace(v)
-          }
-        }()
-        case 32: try {
-          var v: Proto_ArchiveWorkspace?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .archiveWorkspace(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .archiveWorkspace(v)
-          }
-        }()
-        case 33: try {
-          var v: Proto_DeleteWorkspace?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .deleteWorkspace(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .deleteWorkspace(v)
-          }
-        }()
-        case 34: try {
-          var v: Proto_ImportWorkspace?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .importWorkspace(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .importWorkspace(v)
-          }
-        }()
-        case 40: try {
-          var v: Proto_OpenSession?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .openSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .openSession(v)
-          }
-        }()
-        case 41: try {
-          var v: Proto_CloseSession?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .closeSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .closeSession(v)
-          }
-        }()
-        case 42: try {
-          var v: Proto_SendMessage?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .sendMessage(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .sendMessage(v)
-          }
-        }()
-        case 43: try {
-          var v: Proto_Interrupt?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .interrupt(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .interrupt(v)
-          }
-        }()
-        case 44: try {
-          var v: Proto_RespondApproval?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .respondApproval(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .respondApproval(v)
-          }
-        }()
-        case 45: try {
-          var v: Proto_AnswerQuestion?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .answerQuestion(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .answerQuestion(v)
-          }
-        }()
-        case 46: try {
-          var v: Proto_UpdateSession?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .updateSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .updateSession(v)
-          }
-        }()
-        case 47: try {
-          var v: Proto_ListModels?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .listModels(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .listModels(v)
-          }
-        }()
-        case 48: try {
-          var v: Proto_GetTranscript?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .getTranscript(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .getTranscript(v)
-          }
-        }()
-        case 49: try {
-          var v: Proto_ReopenSession?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .reopenSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .reopenSession(v)
-          }
-        }()
-        case 50: try {
-          var v: Proto_ProcessInput?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .processInput(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .processInput(v)
-          }
-        }()
-        case 51: try {
-          var v: Proto_ResizeProcess?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .resizeProcess(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .resizeProcess(v)
-          }
-        }()
-        case 52: try {
-          var v: Proto_SignalProcess?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .signalProcess(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .signalProcess(v)
-          }
-        }()
-        case 60: try {
-          var v: Proto_GetDiff?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .getDiff(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .getDiff(v)
-          }
-        }()
-        case 61: try {
-          var v: Proto_ListFiles?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .listFiles(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .listFiles(v)
-          }
-        }()
-        case 62: try {
-          var v: Proto_ReadFile?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .readFile(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .readFile(v)
-          }
-        }()
-        case 80: try {
-          var v: Proto_ListSandboxProviders?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .listSandboxProviders(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .listSandboxProviders(v)
-          }
-        }()
-        case 81: try {
-          var v: Proto_SaveSandboxProvider?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .saveSandboxProvider(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .saveSandboxProvider(v)
-          }
-        }()
-        case 82: try {
-          var v: Proto_RemoveSandboxProvider?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .removeSandboxProvider(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .removeSandboxProvider(v)
-          }
-        }()
-        case 83: try {
-          var v: Proto_ListSandboxes?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .listSandboxes(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .listSandboxes(v)
-          }
-        }()
-        case 84: try {
-          var v: Proto_GetSandbox?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .getSandbox(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .getSandbox(v)
-          }
-        }()
-        case 85: try {
-          var v: Proto_CreateSandbox?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .createSandbox(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .createSandbox(v)
-          }
-        }()
-        case 86: try {
-          var v: Proto_ChangeSandbox?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .changeSandbox(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .changeSandbox(v)
-          }
-        }()
-        case 87: try {
-          var v: Proto_OpenSandboxAccess?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .openSandboxAccess(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .openSandboxAccess(v)
-          }
-        }()
-        case 90: try {
-          var v: Proto_CreateToken?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .createToken(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .createToken(v)
-          }
-        }()
-        case 91: try {
-          var v: Proto_ListTokens?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .listTokens(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .listTokens(v)
-          }
-        }()
-        case 92: try {
-          var v: Proto_RevokeToken?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .revokeToken(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .revokeToken(v)
-          }
-        }()
-        case 100: try {
-          var v: Proto_ListMcpServers?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .listMcpServers(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .listMcpServers(v)
-          }
-        }()
-        case 101: try {
-          var v: Proto_SaveMcpServer?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .saveMcpServer(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .saveMcpServer(v)
-          }
-        }()
-        case 102: try {
-          var v: Proto_RemoveMcpServer?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .removeMcpServer(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .removeMcpServer(v)
-          }
-        }()
-        case 103: try {
-          var v: Proto_ResolveMcpConfig?
-          var hadOneofValue = false
-          if let current = _storage._command {
-            hadOneofValue = true
-            if case .resolveMcpConfig(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._command = .resolveMcpConfig(v)
-          }
-        }()
-        default: break
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.idempotencyKey) }()
+      case 10: try {
+        var v: Proto_GetServerInfo?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .getServerInfo(let m) = current {v = m}
         }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .getServerInfo(v)
+        }
+      }()
+      case 11: try {
+        var v: Proto_Subscribe?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .subscribe(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .subscribe(v)
+        }
+      }()
+      case 12: try {
+        var v: Proto_Unsubscribe?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .unsubscribe(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .unsubscribe(v)
+        }
+      }()
+      case 20: try {
+        var v: Proto_ListRepositories?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .listRepositories(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .listRepositories(v)
+        }
+      }()
+      case 21: try {
+        var v: Proto_AddRepository?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .addRepository(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .addRepository(v)
+        }
+      }()
+      case 22: try {
+        var v: Proto_RemoveRepository?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .removeRepository(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .removeRepository(v)
+        }
+      }()
+      case 30: try {
+        var v: Proto_ListWorkspaces?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .listWorkspaces(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .listWorkspaces(v)
+        }
+      }()
+      case 31: try {
+        var v: Proto_CreateWorkspace?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .createWorkspace(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .createWorkspace(v)
+        }
+      }()
+      case 32: try {
+        var v: Proto_ArchiveWorkspace?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .archiveWorkspace(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .archiveWorkspace(v)
+        }
+      }()
+      case 33: try {
+        var v: Proto_DeleteWorkspace?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .deleteWorkspace(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .deleteWorkspace(v)
+        }
+      }()
+      case 34: try {
+        var v: Proto_ImportWorkspace?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .importWorkspace(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .importWorkspace(v)
+        }
+      }()
+      case 40: try {
+        var v: Proto_OpenSession?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .openSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .openSession(v)
+        }
+      }()
+      case 41: try {
+        var v: Proto_CloseSession?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .closeSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .closeSession(v)
+        }
+      }()
+      case 42: try {
+        var v: Proto_SendMessage?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .sendMessage(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .sendMessage(v)
+        }
+      }()
+      case 43: try {
+        var v: Proto_Interrupt?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .interrupt(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .interrupt(v)
+        }
+      }()
+      case 44: try {
+        var v: Proto_RespondApproval?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .respondApproval(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .respondApproval(v)
+        }
+      }()
+      case 45: try {
+        var v: Proto_AnswerQuestion?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .answerQuestion(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .answerQuestion(v)
+        }
+      }()
+      case 46: try {
+        var v: Proto_UpdateSession?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .updateSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .updateSession(v)
+        }
+      }()
+      case 47: try {
+        var v: Proto_ListModels?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .listModels(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .listModels(v)
+        }
+      }()
+      case 48: try {
+        var v: Proto_GetTranscript?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .getTranscript(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .getTranscript(v)
+        }
+      }()
+      case 49: try {
+        var v: Proto_ReopenSession?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .reopenSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .reopenSession(v)
+        }
+      }()
+      case 50: try {
+        var v: Proto_ProcessInput?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .processInput(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .processInput(v)
+        }
+      }()
+      case 51: try {
+        var v: Proto_ResizeProcess?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .resizeProcess(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .resizeProcess(v)
+        }
+      }()
+      case 52: try {
+        var v: Proto_SignalProcess?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .signalProcess(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .signalProcess(v)
+        }
+      }()
+      case 60: try {
+        var v: Proto_GetDiff?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .getDiff(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .getDiff(v)
+        }
+      }()
+      case 61: try {
+        var v: Proto_ListFiles?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .listFiles(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .listFiles(v)
+        }
+      }()
+      case 62: try {
+        var v: Proto_ReadFile?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .readFile(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .readFile(v)
+        }
+      }()
+      case 80: try {
+        var v: Proto_ListSandboxProviders?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .listSandboxProviders(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .listSandboxProviders(v)
+        }
+      }()
+      case 81: try {
+        var v: Proto_SaveSandboxProvider?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .saveSandboxProvider(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .saveSandboxProvider(v)
+        }
+      }()
+      case 82: try {
+        var v: Proto_RemoveSandboxProvider?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .removeSandboxProvider(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .removeSandboxProvider(v)
+        }
+      }()
+      case 83: try {
+        var v: Proto_ListSandboxes?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .listSandboxes(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .listSandboxes(v)
+        }
+      }()
+      case 84: try {
+        var v: Proto_GetSandbox?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .getSandbox(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .getSandbox(v)
+        }
+      }()
+      case 85: try {
+        var v: Proto_CreateSandbox?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .createSandbox(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .createSandbox(v)
+        }
+      }()
+      case 86: try {
+        var v: Proto_ChangeSandbox?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .changeSandbox(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .changeSandbox(v)
+        }
+      }()
+      case 87: try {
+        var v: Proto_OpenSandboxAccess?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .openSandboxAccess(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .openSandboxAccess(v)
+        }
+      }()
+      case 90: try {
+        var v: Proto_CreateToken?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .createToken(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .createToken(v)
+        }
+      }()
+      case 91: try {
+        var v: Proto_ListTokens?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .listTokens(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .listTokens(v)
+        }
+      }()
+      case 92: try {
+        var v: Proto_RevokeToken?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .revokeToken(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .revokeToken(v)
+        }
+      }()
+      case 100: try {
+        var v: Proto_ListMcpServers?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .listMcpServers(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .listMcpServers(v)
+        }
+      }()
+      case 101: try {
+        var v: Proto_SaveMcpServer?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .saveMcpServer(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .saveMcpServer(v)
+        }
+      }()
+      case 102: try {
+        var v: Proto_RemoveMcpServer?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .removeMcpServer(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .removeMcpServer(v)
+        }
+      }()
+      case 103: try {
+        var v: Proto_ResolveMcpConfig?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .resolveMcpConfig(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .resolveMcpConfig(v)
+        }
+      }()
+      case 110: try {
+        var v: Proto_CallAgentTool?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .callAgentTool(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .callAgentTool(v)
+        }
+      }()
+      case 111: try {
+        var v: Proto_CompleteClientAction?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .completeClientAction(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .completeClientAction(v)
+        }
+      }()
+      case 112: try {
+        var v: Proto_SaveTodos?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .saveTodos(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .saveTodos(v)
+        }
+      }()
+      case 113: try {
+        var v: Proto_GetArtifact?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .getArtifact(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .getArtifact(v)
+        }
+      }()
+      case 114: try {
+        var v: Proto_RemoveArtifact?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .removeArtifact(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .removeArtifact(v)
+        }
+      }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._id != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._id, fieldNumber: 1)
-      }
-      if !_storage._idempotencyKey.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._idempotencyKey, fieldNumber: 2)
-      }
-      switch _storage._command {
-      case .getServerInfo?: try {
-        guard case .getServerInfo(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      }()
-      case .subscribe?: try {
-        guard case .subscribe(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-      }()
-      case .unsubscribe?: try {
-        guard case .unsubscribe(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
-      }()
-      case .listRepositories?: try {
-        guard case .listRepositories(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
-      }()
-      case .addRepository?: try {
-        guard case .addRepository(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
-      }()
-      case .removeRepository?: try {
-        guard case .removeRepository(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
-      }()
-      case .listWorkspaces?: try {
-        guard case .listWorkspaces(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
-      }()
-      case .createWorkspace?: try {
-        guard case .createWorkspace(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
-      }()
-      case .archiveWorkspace?: try {
-        guard case .archiveWorkspace(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
-      }()
-      case .deleteWorkspace?: try {
-        guard case .deleteWorkspace(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
-      }()
-      case .importWorkspace?: try {
-        guard case .importWorkspace(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
-      }()
-      case .openSession?: try {
-        guard case .openSession(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
-      }()
-      case .closeSession?: try {
-        guard case .closeSession(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
-      }()
-      case .sendMessage?: try {
-        guard case .sendMessage(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
-      }()
-      case .interrupt?: try {
-        guard case .interrupt(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
-      }()
-      case .respondApproval?: try {
-        guard case .respondApproval(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
-      }()
-      case .answerQuestion?: try {
-        guard case .answerQuestion(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
-      }()
-      case .updateSession?: try {
-        guard case .updateSession(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
-      }()
-      case .listModels?: try {
-        guard case .listModels(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
-      }()
-      case .getTranscript?: try {
-        guard case .getTranscript(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 48)
-      }()
-      case .reopenSession?: try {
-        guard case .reopenSession(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
-      }()
-      case .processInput?: try {
-        guard case .processInput(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
-      }()
-      case .resizeProcess?: try {
-        guard case .resizeProcess(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 51)
-      }()
-      case .signalProcess?: try {
-        guard case .signalProcess(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 52)
-      }()
-      case .getDiff?: try {
-        guard case .getDiff(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 60)
-      }()
-      case .listFiles?: try {
-        guard case .listFiles(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 61)
-      }()
-      case .readFile?: try {
-        guard case .readFile(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 62)
-      }()
-      case .listSandboxProviders?: try {
-        guard case .listSandboxProviders(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 80)
-      }()
-      case .saveSandboxProvider?: try {
-        guard case .saveSandboxProvider(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 81)
-      }()
-      case .removeSandboxProvider?: try {
-        guard case .removeSandboxProvider(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 82)
-      }()
-      case .listSandboxes?: try {
-        guard case .listSandboxes(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 83)
-      }()
-      case .getSandbox?: try {
-        guard case .getSandbox(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 84)
-      }()
-      case .createSandbox?: try {
-        guard case .createSandbox(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 85)
-      }()
-      case .changeSandbox?: try {
-        guard case .changeSandbox(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 86)
-      }()
-      case .openSandboxAccess?: try {
-        guard case .openSandboxAccess(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 87)
-      }()
-      case .createToken?: try {
-        guard case .createToken(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 90)
-      }()
-      case .listTokens?: try {
-        guard case .listTokens(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 91)
-      }()
-      case .revokeToken?: try {
-        guard case .revokeToken(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 92)
-      }()
-      case .listMcpServers?: try {
-        guard case .listMcpServers(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 100)
-      }()
-      case .saveMcpServer?: try {
-        guard case .saveMcpServer(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 101)
-      }()
-      case .removeMcpServer?: try {
-        guard case .removeMcpServer(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 102)
-      }()
-      case .resolveMcpConfig?: try {
-        guard case .resolveMcpConfig(let v)? = _storage._command else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 103)
-      }()
-      case nil: break
-      }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.id != 0 {
+      try visitor.visitSingularUInt64Field(value: self.id, fieldNumber: 1)
+    }
+    if !self.idempotencyKey.isEmpty {
+      try visitor.visitSingularStringField(value: self.idempotencyKey, fieldNumber: 2)
+    }
+    switch self.command {
+    case .getServerInfo?: try {
+      guard case .getServerInfo(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .subscribe?: try {
+      guard case .subscribe(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .unsubscribe?: try {
+      guard case .unsubscribe(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .listRepositories?: try {
+      guard case .listRepositories(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .addRepository?: try {
+      guard case .addRepository(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+    }()
+    case .removeRepository?: try {
+      guard case .removeRepository(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .listWorkspaces?: try {
+      guard case .listWorkspaces(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+    }()
+    case .createWorkspace?: try {
+      guard case .createWorkspace(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
+    }()
+    case .archiveWorkspace?: try {
+      guard case .archiveWorkspace(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
+    }()
+    case .deleteWorkspace?: try {
+      guard case .deleteWorkspace(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
+    }()
+    case .importWorkspace?: try {
+      guard case .importWorkspace(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
+    }()
+    case .openSession?: try {
+      guard case .openSession(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
+    }()
+    case .closeSession?: try {
+      guard case .closeSession(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
+    }()
+    case .sendMessage?: try {
+      guard case .sendMessage(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
+    }()
+    case .interrupt?: try {
+      guard case .interrupt(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
+    }()
+    case .respondApproval?: try {
+      guard case .respondApproval(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
+    }()
+    case .answerQuestion?: try {
+      guard case .answerQuestion(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
+    }()
+    case .updateSession?: try {
+      guard case .updateSession(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
+    }()
+    case .listModels?: try {
+      guard case .listModels(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
+    }()
+    case .getTranscript?: try {
+      guard case .getTranscript(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 48)
+    }()
+    case .reopenSession?: try {
+      guard case .reopenSession(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
+    }()
+    case .processInput?: try {
+      guard case .processInput(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
+    }()
+    case .resizeProcess?: try {
+      guard case .resizeProcess(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 51)
+    }()
+    case .signalProcess?: try {
+      guard case .signalProcess(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 52)
+    }()
+    case .getDiff?: try {
+      guard case .getDiff(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 60)
+    }()
+    case .listFiles?: try {
+      guard case .listFiles(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 61)
+    }()
+    case .readFile?: try {
+      guard case .readFile(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 62)
+    }()
+    case .listSandboxProviders?: try {
+      guard case .listSandboxProviders(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 80)
+    }()
+    case .saveSandboxProvider?: try {
+      guard case .saveSandboxProvider(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 81)
+    }()
+    case .removeSandboxProvider?: try {
+      guard case .removeSandboxProvider(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 82)
+    }()
+    case .listSandboxes?: try {
+      guard case .listSandboxes(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 83)
+    }()
+    case .getSandbox?: try {
+      guard case .getSandbox(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 84)
+    }()
+    case .createSandbox?: try {
+      guard case .createSandbox(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 85)
+    }()
+    case .changeSandbox?: try {
+      guard case .changeSandbox(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 86)
+    }()
+    case .openSandboxAccess?: try {
+      guard case .openSandboxAccess(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 87)
+    }()
+    case .createToken?: try {
+      guard case .createToken(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 90)
+    }()
+    case .listTokens?: try {
+      guard case .listTokens(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 91)
+    }()
+    case .revokeToken?: try {
+      guard case .revokeToken(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 92)
+    }()
+    case .listMcpServers?: try {
+      guard case .listMcpServers(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 100)
+    }()
+    case .saveMcpServer?: try {
+      guard case .saveMcpServer(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 101)
+    }()
+    case .removeMcpServer?: try {
+      guard case .removeMcpServer(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 102)
+    }()
+    case .resolveMcpConfig?: try {
+      guard case .resolveMcpConfig(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 103)
+    }()
+    case .callAgentTool?: try {
+      guard case .callAgentTool(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 110)
+    }()
+    case .completeClientAction?: try {
+      guard case .completeClientAction(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 111)
+    }()
+    case .saveTodos?: try {
+      guard case .saveTodos(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 112)
+    }()
+    case .getArtifact?: try {
+      guard case .getArtifact(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 113)
+    }()
+    case .removeArtifact?: try {
+      guard case .removeArtifact(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 114)
+    }()
+    case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Proto_Request, rhs: Proto_Request) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._id != rhs_storage._id {return false}
-        if _storage._idempotencyKey != rhs_storage._idempotencyKey {return false}
-        if _storage._command != rhs_storage._command {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.id != rhs.id {return false}
+    if lhs.idempotencyKey != rhs.idempotencyKey {return false}
+    if lhs.command != rhs.command {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -5681,7 +6166,7 @@ nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 nonisolated extension Proto_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}empty\0\u{4}\u{7}server_info\0\u{1}subscribe\0\u{2}\u{9}repositories\0\u{1}repository\0\u{2}\u{9}workspaces\0\u{1}workspace\0\u{2}\u{9}session\0\u{2}\u{7}models\0\u{1}transcript\0\u{2}\u{c}diff\0\u{1}files\0\u{1}file\0\u{4}\u{12}sandbox_providers\0\u{3}sandbox_provider\0\u{2}\u{2}sandboxes\0\u{1}sandbox\0\u{4}\u{3}sandbox_access\0\u{4}\u{3}created_token\0\u{1}tokens\0\u{4}\u{9}mcp_servers\0\u{3}mcp_server\0\u{4}\u{2}mcp_config\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}empty\0\u{4}\u{7}server_info\0\u{1}subscribe\0\u{2}\u{9}repositories\0\u{1}repository\0\u{2}\u{9}workspaces\0\u{1}workspace\0\u{2}\u{9}session\0\u{2}\u{7}models\0\u{1}transcript\0\u{2}\u{c}diff\0\u{1}files\0\u{1}file\0\u{4}\u{12}sandbox_providers\0\u{3}sandbox_provider\0\u{2}\u{2}sandboxes\0\u{1}sandbox\0\u{4}\u{3}sandbox_access\0\u{4}\u{3}created_token\0\u{1}tokens\0\u{4}\u{9}mcp_servers\0\u{3}mcp_server\0\u{4}\u{2}mcp_config\0\u{4}\u{7}agent_tool_result\0\u{2}\u{3}artifact\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6002,6 +6487,32 @@ nonisolated extension Proto_Response: SwiftProtobuf.Message, SwiftProtobuf._Mess
           self.result = .mcpConfig(v)
         }
       }()
+      case 110: try {
+        var v: Proto_AgentToolResult?
+        var hadOneofValue = false
+        if let current = self.result {
+          hadOneofValue = true
+          if case .agentToolResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.result = .agentToolResult(v)
+        }
+      }()
+      case 113: try {
+        var v: Proto_ArtifactContent?
+        var hadOneofValue = false
+        if let current = self.result {
+          hadOneofValue = true
+          if case .artifact(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.result = .artifact(v)
+        }
+      }()
       default: break
       }
     }
@@ -6111,6 +6622,14 @@ nonisolated extension Proto_Response: SwiftProtobuf.Message, SwiftProtobuf._Mess
     case .mcpConfig?: try {
       guard case .mcpConfig(let v)? = self.result else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 103)
+    }()
+    case .agentToolResult?: try {
+      guard case .agentToolResult(let v)? = self.result else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 110)
+    }()
+    case .artifact?: try {
+      guard case .artifact(let v)? = self.result else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 113)
     }()
     case nil: break
     }
@@ -6758,7 +7277,7 @@ nonisolated extension Proto_Unsubscribe: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Proto_Event: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}subscription_id\0\u{1}seq\0\u{4}\u{8}server_snapshot\0\u{3}repository_upserted\0\u{3}repository_removed\0\u{3}workspace_upserted\0\u{3}workspace_removed\0\u{3}session_upserted\0\u{3}session_removed\0\u{4}\u{e}item_upserted\0\u{3}append_text\0\u{3}turn_started\0\u{3}turn_ended\0\u{1}status\0\u{1}task\0\u{3}rate_limit\0\u{1}exited\0\u{3}auto_turn_started\0\u{1}models\0\u{3}replay_done\0\u{4}\u{a}process_started\0\u{3}process_output\0\u{3}process_exited\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}subscription_id\0\u{1}seq\0\u{4}\u{8}server_snapshot\0\u{3}repository_upserted\0\u{3}repository_removed\0\u{3}workspace_upserted\0\u{3}workspace_removed\0\u{3}session_upserted\0\u{3}session_removed\0\u{3}client_action\0\u{4}\u{d}item_upserted\0\u{3}append_text\0\u{3}turn_started\0\u{3}turn_ended\0\u{1}status\0\u{1}task\0\u{3}rate_limit\0\u{1}exited\0\u{3}auto_turn_started\0\u{1}models\0\u{3}replay_done\0\u{4}\u{a}process_started\0\u{3}process_output\0\u{3}process_exited\0")
 
   fileprivate class _StorageClass {
     var _subscriptionID: UInt64 = 0
@@ -6871,6 +7390,19 @@ nonisolated extension Proto_Event: SwiftProtobuf.Message, SwiftProtobuf._Message
           if let v = v {
             if _storage._payload != nil {try decoder.handleConflictingOneOf()}
             _storage._payload = .sessionRemoved(v)
+          }
+        }()
+        case 17: try {
+          var v: Proto_ClientAction?
+          var hadOneofValue = false
+          if let current = _storage._payload {
+            hadOneofValue = true
+            if case .clientAction(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._payload = .clientAction(v)
           }
         }()
         case 30: try {
@@ -7101,6 +7633,10 @@ nonisolated extension Proto_Event: SwiftProtobuf.Message, SwiftProtobuf._Message
       case .sessionRemoved?: try {
         guard case .sessionRemoved(let v)? = _storage._payload else { preconditionFailure() }
         try visitor.visitSingularStringField(value: v, fieldNumber: 16)
+      }()
+      case .clientAction?: try {
+        guard case .clientAction(let v)? = _storage._payload else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
       }()
       case .itemUpserted?: try {
         guard case .itemUpserted(let v)? = _storage._payload else { preconditionFailure() }
@@ -7609,99 +8145,177 @@ nonisolated extension Proto_RemoveRepository: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Proto_Workspace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Workspace"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}repository_id\0\u{1}name\0\u{1}branch\0\u{1}path\0\u{3}base_branch\0\u{3}base_commit\0\u{3}port_base\0\u{1}state\0\u{1}failure\0\u{3}created_at_ms\0\u{3}pr_number\0\u{3}pr_url\0\u{3}has_unread\0\u{1}title\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}repository_id\0\u{1}name\0\u{1}branch\0\u{1}path\0\u{3}base_branch\0\u{3}base_commit\0\u{3}port_base\0\u{1}state\0\u{1}failure\0\u{3}created_at_ms\0\u{3}pr_number\0\u{3}pr_url\0\u{3}has_unread\0\u{1}title\0\u{1}todos\0\u{1}artifacts\0")
+
+  fileprivate class _StorageClass {
+    var _id: String = String()
+    var _repositoryID: String = String()
+    var _name: String = String()
+    var _branch: String = String()
+    var _path: String = String()
+    var _baseBranch: String = String()
+    var _baseCommit: String = String()
+    var _portBase: Int32 = 0
+    var _state: Proto_WorkspaceState = .unspecified
+    var _failure: String = String()
+    var _createdAtMs: Int64 = 0
+    var _prNumber: Int32 = 0
+    var _prURL: String = String()
+    var _hasUnread_p: Bool = false
+    var _title: String = String()
+    var _todos: [Proto_Todo] = []
+    var _artifacts: [Proto_Artifact] = []
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _id = source._id
+      _repositoryID = source._repositoryID
+      _name = source._name
+      _branch = source._branch
+      _path = source._path
+      _baseBranch = source._baseBranch
+      _baseCommit = source._baseCommit
+      _portBase = source._portBase
+      _state = source._state
+      _failure = source._failure
+      _createdAtMs = source._createdAtMs
+      _prNumber = source._prNumber
+      _prURL = source._prURL
+      _hasUnread_p = source._hasUnread_p
+      _title = source._title
+      _todos = source._todos
+      _artifacts = source._artifacts
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.repositoryID) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.name) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.branch) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.path) }()
-      case 6: try { try decoder.decodeSingularStringField(value: &self.baseBranch) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.baseCommit) }()
-      case 8: try { try decoder.decodeSingularInt32Field(value: &self.portBase) }()
-      case 9: try { try decoder.decodeSingularEnumField(value: &self.state) }()
-      case 10: try { try decoder.decodeSingularStringField(value: &self.failure) }()
-      case 11: try { try decoder.decodeSingularInt64Field(value: &self.createdAtMs) }()
-      case 12: try { try decoder.decodeSingularInt32Field(value: &self.prNumber) }()
-      case 13: try { try decoder.decodeSingularStringField(value: &self.prURL) }()
-      case 14: try { try decoder.decodeSingularBoolField(value: &self.hasUnread_p) }()
-      case 15: try { try decoder.decodeSingularStringField(value: &self.title) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._id) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._repositoryID) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._name) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._branch) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._path) }()
+        case 6: try { try decoder.decodeSingularStringField(value: &_storage._baseBranch) }()
+        case 7: try { try decoder.decodeSingularStringField(value: &_storage._baseCommit) }()
+        case 8: try { try decoder.decodeSingularInt32Field(value: &_storage._portBase) }()
+        case 9: try { try decoder.decodeSingularEnumField(value: &_storage._state) }()
+        case 10: try { try decoder.decodeSingularStringField(value: &_storage._failure) }()
+        case 11: try { try decoder.decodeSingularInt64Field(value: &_storage._createdAtMs) }()
+        case 12: try { try decoder.decodeSingularInt32Field(value: &_storage._prNumber) }()
+        case 13: try { try decoder.decodeSingularStringField(value: &_storage._prURL) }()
+        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._hasUnread_p) }()
+        case 15: try { try decoder.decodeSingularStringField(value: &_storage._title) }()
+        case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._todos) }()
+        case 17: try { try decoder.decodeRepeatedMessageField(value: &_storage._artifacts) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.repositoryID.isEmpty {
-      try visitor.visitSingularStringField(value: self.repositoryID, fieldNumber: 2)
-    }
-    if !self.name.isEmpty {
-      try visitor.visitSingularStringField(value: self.name, fieldNumber: 3)
-    }
-    if !self.branch.isEmpty {
-      try visitor.visitSingularStringField(value: self.branch, fieldNumber: 4)
-    }
-    if !self.path.isEmpty {
-      try visitor.visitSingularStringField(value: self.path, fieldNumber: 5)
-    }
-    if !self.baseBranch.isEmpty {
-      try visitor.visitSingularStringField(value: self.baseBranch, fieldNumber: 6)
-    }
-    if !self.baseCommit.isEmpty {
-      try visitor.visitSingularStringField(value: self.baseCommit, fieldNumber: 7)
-    }
-    if self.portBase != 0 {
-      try visitor.visitSingularInt32Field(value: self.portBase, fieldNumber: 8)
-    }
-    if self.state != .unspecified {
-      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 9)
-    }
-    if !self.failure.isEmpty {
-      try visitor.visitSingularStringField(value: self.failure, fieldNumber: 10)
-    }
-    if self.createdAtMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.createdAtMs, fieldNumber: 11)
-    }
-    if self.prNumber != 0 {
-      try visitor.visitSingularInt32Field(value: self.prNumber, fieldNumber: 12)
-    }
-    if !self.prURL.isEmpty {
-      try visitor.visitSingularStringField(value: self.prURL, fieldNumber: 13)
-    }
-    if self.hasUnread_p != false {
-      try visitor.visitSingularBoolField(value: self.hasUnread_p, fieldNumber: 14)
-    }
-    if !self.title.isEmpty {
-      try visitor.visitSingularStringField(value: self.title, fieldNumber: 15)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      if !_storage._id.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._id, fieldNumber: 1)
+      }
+      if !_storage._repositoryID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._repositoryID, fieldNumber: 2)
+      }
+      if !_storage._name.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._name, fieldNumber: 3)
+      }
+      if !_storage._branch.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._branch, fieldNumber: 4)
+      }
+      if !_storage._path.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._path, fieldNumber: 5)
+      }
+      if !_storage._baseBranch.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._baseBranch, fieldNumber: 6)
+      }
+      if !_storage._baseCommit.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._baseCommit, fieldNumber: 7)
+      }
+      if _storage._portBase != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._portBase, fieldNumber: 8)
+      }
+      if _storage._state != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._state, fieldNumber: 9)
+      }
+      if !_storage._failure.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._failure, fieldNumber: 10)
+      }
+      if _storage._createdAtMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._createdAtMs, fieldNumber: 11)
+      }
+      if _storage._prNumber != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._prNumber, fieldNumber: 12)
+      }
+      if !_storage._prURL.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._prURL, fieldNumber: 13)
+      }
+      if _storage._hasUnread_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasUnread_p, fieldNumber: 14)
+      }
+      if !_storage._title.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._title, fieldNumber: 15)
+      }
+      if !_storage._todos.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._todos, fieldNumber: 16)
+      }
+      if !_storage._artifacts.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._artifacts, fieldNumber: 17)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Proto_Workspace, rhs: Proto_Workspace) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.repositoryID != rhs.repositoryID {return false}
-    if lhs.name != rhs.name {return false}
-    if lhs.branch != rhs.branch {return false}
-    if lhs.path != rhs.path {return false}
-    if lhs.baseBranch != rhs.baseBranch {return false}
-    if lhs.baseCommit != rhs.baseCommit {return false}
-    if lhs.portBase != rhs.portBase {return false}
-    if lhs.state != rhs.state {return false}
-    if lhs.failure != rhs.failure {return false}
-    if lhs.createdAtMs != rhs.createdAtMs {return false}
-    if lhs.prNumber != rhs.prNumber {return false}
-    if lhs.prURL != rhs.prURL {return false}
-    if lhs.hasUnread_p != rhs.hasUnread_p {return false}
-    if lhs.title != rhs.title {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._id != rhs_storage._id {return false}
+        if _storage._repositoryID != rhs_storage._repositoryID {return false}
+        if _storage._name != rhs_storage._name {return false}
+        if _storage._branch != rhs_storage._branch {return false}
+        if _storage._path != rhs_storage._path {return false}
+        if _storage._baseBranch != rhs_storage._baseBranch {return false}
+        if _storage._baseCommit != rhs_storage._baseCommit {return false}
+        if _storage._portBase != rhs_storage._portBase {return false}
+        if _storage._state != rhs_storage._state {return false}
+        if _storage._failure != rhs_storage._failure {return false}
+        if _storage._createdAtMs != rhs_storage._createdAtMs {return false}
+        if _storage._prNumber != rhs_storage._prNumber {return false}
+        if _storage._prURL != rhs_storage._prURL {return false}
+        if _storage._hasUnread_p != rhs_storage._hasUnread_p {return false}
+        if _storage._title != rhs_storage._title {return false}
+        if _storage._todos != rhs_storage._todos {return false}
+        if _storage._artifacts != rhs_storage._artifacts {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -11193,6 +11807,445 @@ nonisolated extension Proto_McpConfig: SwiftProtobuf.Message, SwiftProtobuf._Mes
   public static func ==(lhs: Proto_McpConfig, rhs: Proto_McpConfig) -> Bool {
     if lhs.json != rhs.json {return false}
     if lhs.serverCount != rhs.serverCount {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_CallAgentTool: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CallAgentTool"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{1}name\0\u{3}arguments_json\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.argumentsJson) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
+    }
+    if !self.argumentsJson.isEmpty {
+      try visitor.visitSingularStringField(value: self.argumentsJson, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_CallAgentTool, rhs: Proto_CallAgentTool) -> Bool {
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.name != rhs.name {return false}
+    if lhs.argumentsJson != rhs.argumentsJson {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_AgentToolResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AgentToolResult"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0\u{3}is_error\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.isError) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 1)
+    }
+    if self.isError != false {
+      try visitor.visitSingularBoolField(value: self.isError, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_AgentToolResult, rhs: Proto_AgentToolResult) -> Bool {
+    if lhs.text != rhs.text {return false}
+    if lhs.isError != rhs.isError {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_ClientAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ClientAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}session_id\0\u{1}kind\0\u{3}arguments_json\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.workspaceID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.argumentsJson) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if !self.workspaceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.workspaceID, fieldNumber: 2)
+    }
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 3)
+    }
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 4)
+    }
+    if !self.argumentsJson.isEmpty {
+      try visitor.visitSingularStringField(value: self.argumentsJson, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_ClientAction, rhs: Proto_ClientAction) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.workspaceID != rhs.workspaceID {return false}
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.argumentsJson != rhs.argumentsJson {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_CompleteClientAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CompleteClientAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}is_error\0\u{1}text\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.isError) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if self.isError != false {
+      try visitor.visitSingularBoolField(value: self.isError, fieldNumber: 2)
+    }
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_CompleteClientAction, rhs: Proto_CompleteClientAction) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.isError != rhs.isError {return false}
+    if lhs.text != rhs.text {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_Todo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Todo"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}content\0\u{1}status\0\u{1}note\0\u{3}session_id\0\u{3}updated_at_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.content) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.status) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.note) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 6: try { try decoder.decodeSingularInt64Field(value: &self.updatedAtMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if !self.content.isEmpty {
+      try visitor.visitSingularStringField(value: self.content, fieldNumber: 2)
+    }
+    if self.status != .unspecified {
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 3)
+    }
+    if !self.note.isEmpty {
+      try visitor.visitSingularStringField(value: self.note, fieldNumber: 4)
+    }
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 5)
+    }
+    if self.updatedAtMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.updatedAtMs, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_Todo, rhs: Proto_Todo) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.content != rhs.content {return false}
+    if lhs.status != rhs.status {return false}
+    if lhs.note != rhs.note {return false}
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.updatedAtMs != rhs.updatedAtMs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_SaveTodos: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SaveTodos"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}workspace_id\0\u{1}todos\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.workspaceID) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.todos) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.workspaceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.workspaceID, fieldNumber: 1)
+    }
+    if !self.todos.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.todos, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_SaveTodos, rhs: Proto_SaveTodos) -> Bool {
+    if lhs.workspaceID != rhs.workspaceID {return false}
+    if lhs.todos != rhs.todos {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_Artifact: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Artifact"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}title\0\u{1}format\0\u{3}media_type\0\u{3}session_id\0\u{3}updated_at_ms\0\u{1}version\0\u{1}size\0\u{3}source_path\0\u{1}url\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.format) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.mediaType) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 6: try { try decoder.decodeSingularInt64Field(value: &self.updatedAtMs) }()
+      case 7: try { try decoder.decodeSingularUInt32Field(value: &self.version) }()
+      case 8: try { try decoder.decodeSingularInt64Field(value: &self.size) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.sourcePath) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 2)
+    }
+    if self.format != .unspecified {
+      try visitor.visitSingularEnumField(value: self.format, fieldNumber: 3)
+    }
+    if !self.mediaType.isEmpty {
+      try visitor.visitSingularStringField(value: self.mediaType, fieldNumber: 4)
+    }
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 5)
+    }
+    if self.updatedAtMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.updatedAtMs, fieldNumber: 6)
+    }
+    if self.version != 0 {
+      try visitor.visitSingularUInt32Field(value: self.version, fieldNumber: 7)
+    }
+    if self.size != 0 {
+      try visitor.visitSingularInt64Field(value: self.size, fieldNumber: 8)
+    }
+    if !self.sourcePath.isEmpty {
+      try visitor.visitSingularStringField(value: self.sourcePath, fieldNumber: 9)
+    }
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 10)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_Artifact, rhs: Proto_Artifact) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.title != rhs.title {return false}
+    if lhs.format != rhs.format {return false}
+    if lhs.mediaType != rhs.mediaType {return false}
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.updatedAtMs != rhs.updatedAtMs {return false}
+    if lhs.version != rhs.version {return false}
+    if lhs.size != rhs.size {return false}
+    if lhs.sourcePath != rhs.sourcePath {return false}
+    if lhs.url != rhs.url {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_GetArtifact: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetArtifact"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}workspace_id\0\u{3}artifact_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.workspaceID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.artifactID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.workspaceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.workspaceID, fieldNumber: 1)
+    }
+    if !self.artifactID.isEmpty {
+      try visitor.visitSingularStringField(value: self.artifactID, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_GetArtifact, rhs: Proto_GetArtifact) -> Bool {
+    if lhs.workspaceID != rhs.workspaceID {return false}
+    if lhs.artifactID != rhs.artifactID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_ArtifactContent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ArtifactContent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}artifact\0\u{1}data\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._artifact) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.data) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._artifact {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if !self.data.isEmpty {
+      try visitor.visitSingularBytesField(value: self.data, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_ArtifactContent, rhs: Proto_ArtifactContent) -> Bool {
+    if lhs._artifact != rhs._artifact {return false}
+    if lhs.data != rhs.data {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_RemoveArtifact: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RemoveArtifact"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}workspace_id\0\u{3}artifact_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.workspaceID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.artifactID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.workspaceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.workspaceID, fieldNumber: 1)
+    }
+    if !self.artifactID.isEmpty {
+      try visitor.visitSingularStringField(value: self.artifactID, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_RemoveArtifact, rhs: Proto_RemoveArtifact) -> Bool {
+    if lhs.workspaceID != rhs.workspaceID {return false}
+    if lhs.artifactID != rhs.artifactID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

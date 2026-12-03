@@ -276,3 +276,18 @@ func TestJSON(t *testing.T) {
 		t.Errorf("uuid %q", u)
 	}
 }
+
+func TestDomestiqueTools(t *testing.T) {
+	for _, c := range []struct{ tool, input, name, summary string }{
+		{"mcp__domestique__todo_start", `{"id":"t2"}`, "Started to-do", "t2"},
+		{"mcp__domestique__todo_set", `{"items":["A","B"]}`, "Planned", "2 to-dos\n○ A\n○ B"},
+		{"mcp__domestique__run_restart", `{}`, "Restarted", "the stack"},
+		{"mcp__domestique__show_artifact", `{"title":"Report","path":"r.html"}`, "Showed", "Report"},
+	} {
+		in, _ := ParseJSON([]byte(c.input))
+		got := ClaudeTool(c.tool, in)
+		if got.Name != c.name || got.Summary != c.summary {
+			t.Errorf("%s: %q %q", c.tool, got.Name, got.Summary)
+		}
+	}
+}

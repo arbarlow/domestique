@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/arbarlow/domestique/server/internal/mcp"
 	"github.com/arbarlow/domestique/server/internal/sandbox"
 	"github.com/arbarlow/domestique/server/internal/store"
+	"github.com/arbarlow/domestique/server/internal/tools"
 )
 
 const (
@@ -51,6 +53,8 @@ type Server struct {
 	// Sandbox providers; nil = none (every sandbox request answers UNIMPLEMENTED).
 	sandboxes *sandbox.Manager
 	mcp       *mcp.Manager
+	actions   *actions
+	tools     *tools.Runner
 	// Connected clients on trusted listeners; the Mac app won't stop a server others still use.
 	localClients atomic.Uint32
 }
@@ -65,7 +69,9 @@ func NewServer(server *core.Server, st *store.Store, log *slog.Logger) *Server {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Server{server: server, store: st, log: log, idem: newIdempotency()}
+	s := &Server{server: server, store: st, log: log, idem: newIdempotency(), actions: newActions()}
+	s.tools = &tools.Runner{Server: server, Ask: s.actions.ask}
+	return s
 }
 
 // Serve accepts the Domestique protocol connections on l until ctx is done. trusted listeners (the Unix socket,
@@ -110,6 +116,8 @@ type conn struct {
 	scope   domestiquev1.TokenScope
 	tokenID string
 	remote  string
+	// From Hello.
+	capabilities []string
 
 	control chan *domestiquev1.ServerFrame // responses, pongs, gaps: always written first
 	events  chan outFrame                  // subscription events
@@ -168,6 +176,7 @@ func (c *conn) handshake(trusted bool) error {
 		return errors.New("no hello")
 	}
 	h := f.GetHello()
+	c.capabilities = h.Capabilities
 	if h.ProtocolVersion != domestiquev1.ProtocolVersion_PROTOCOL_VERSION_1 {
 		c.goodbye(domestiquev1.ErrorCode_ERROR_CODE_PROTOCOL, fmt.Sprintf("unsupported protocol version %v", h.ProtocolVersion))
 		return errors.New("protocol version")
@@ -414,6 +423,14 @@ func (c *conn) subscribeServer(reqID uint64) {
 	snap, sub := c.s.server.SubscribeServer()
 	id, ctx := c.addSub()
 	c.respond(reqID, &domestiquev1.Response{Result: &domestiquev1.Response_Subscribe{Subscribe: &domestiquev1.SubscribeResult{SubscriptionId: id}}})
+	// Client actions travel on this stream, so they share its seq numbering.
+	var acts chan *domestiquev1.ClientAction
+	if slices.Contains(c.capabilities, CapClientActions) {
+		ac, unregister := c.s.actions.register()
+		acts = ac.ch
+		// ctx ends with the subscription (or the connection).
+		go func() { <-ctx.Done(); unregister() }()
+	}
 	go func() {
 		defer sub.Close()
 		defer c.endSub(id)
@@ -433,6 +450,11 @@ func (c *conn) subscribeServer(reqID uint64) {
 				}
 				n++
 				if !c.sendEvent(eventFrame(id, &domestiquev1.Event{Seq: n, Payload: ev.Payload})) {
+					return
+				}
+			case act := <-acts:
+				n++
+				if !c.sendEvent(eventFrame(id, &domestiquev1.Event{Seq: n, Payload: &domestiquev1.Event_ClientAction{ClientAction: act}})) {
 					return
 				}
 			}

@@ -147,6 +147,13 @@ message Request {
     RemoveMcpServer remove_mcp_server = 102;
     ResolveMcpConfig resolve_mcp_config = 103;
 
+    // Domestique's own tools for agents, and what clients do for them (see "Agent tools" below).
+    CallAgentTool call_agent_tool = 110;
+    CompleteClientAction complete_client_action = 111;
+    SaveTodos save_todos = 112;
+    GetArtifact get_artifact = 113;
+    RemoveArtifact remove_artifact = 114;
+
     // Running processes (see ProcessTarget).
     ProcessInput process_input = 50;
     ResizeProcess resize_process = 51;
@@ -189,6 +196,8 @@ message Response {
     McpServerList mcp_servers = 100;
     McpServer mcp_server = 101;
     McpConfig mcp_config = 103;
+    AgentToolResult agent_tool_result = 110;
+    ArtifactContent artifact = 113;
   }
 }
 
@@ -350,6 +359,9 @@ message Event {
     string workspace_removed = 14;
     Session session_upserted = 15;
     string session_removed = 16;
+    // Sent to one client only (one that said "client-actions" in Hello): something an agent asked
+    // for that this client owns, e.g. restarting a run task. Answer with CompleteClientAction.
+    ClientAction client_action = 17;
 
     // Session stream.
     TranscriptItem item_upserted = 30;
@@ -478,6 +490,11 @@ message Workspace {
   // Short free-text name written by an AI from the first prompt, e.g. "Auto-name workspaces". Shown
   // instead of `name` when set; `name` stays the folder-safe id. Empty until named.
   string title = 15;
+  // The workspace's to-do list, in order. Agents keep it current through their Domestique tools;
+  // people edit it with SaveTodos.
+  repeated Todo todos = 16;
+  // What agents have shown in this workspace, oldest first. Content comes from GetArtifact.
+  repeated Artifact artifacts = 17;
 }
 
 message WorkspaceList {
@@ -1245,4 +1262,118 @@ message McpConfig {
   // {"mcpServers": {...}}
   string json = 1;
   uint32 server_count = 2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Agent tools
+//
+// The server gives every agent session it runs a "domestique" MCP server (`domestique mcp`, which
+// talks back to the server over its Unix socket). Its tools keep the workspace's to-do list, show
+// artifacts, and reach things a client owns (the run dock, pull request status) through
+// ClientAction. CallAgentTool and CompleteClientAction are TRIGGER; GetArtifact is READ.
+// ---------------------------------------------------------------------------------------------
+
+// Runs one of the Domestique tools on behalf of a session (what `domestique mcp` sends).
+message CallAgentTool {
+  string session_id = 1;
+  // e.g. "todo_start".
+  string name = 2;
+  // The tool's arguments as a JSON object.
+  string arguments_json = 3;
+}
+
+message AgentToolResult {
+  // What the agent reads back.
+  string text = 1;
+  bool is_error = 2;
+}
+
+// A request from an agent that a client carries out (the run dock and pull requests live in the
+// Mac app). The server picks one connected client that sent the "client-actions" capability.
+message ClientAction {
+  string id = 1;
+  string workspace_id = 2;
+  string session_id = 3;
+  // run.status, run.start, run.stop, run.restart, run.logs, git.status, ship.instructions,
+  // ship.link_pr, ship.merge, ship.ci_failures, notify. Clients answer unknown kinds with an error.
+  string kind = 4;
+  // A JSON object (the tool's arguments).
+  string arguments_json = 5;
+}
+
+message CompleteClientAction {
+  string id = 1;
+  bool is_error = 2;
+  // Shown to the agent as the tool's result.
+  string text = 3;
+}
+
+enum TodoStatus {
+  TODO_STATUS_UNSPECIFIED = 0;
+  TODO_STATUS_PENDING = 1;
+  TODO_STATUS_IN_PROGRESS = 2;
+  TODO_STATUS_DONE = 3;
+  TODO_STATUS_BLOCKED = 4;
+}
+
+message Todo {
+  // Short and stable, e.g. "t3". Assigned by the server when empty.
+  string id = 1;
+  string content = 2;
+  TodoStatus status = 3;
+  // Optional: what was done, or why it's blocked.
+  string note = 4;
+  // The session that last changed it; empty when a person did.
+  string session_id = 5;
+  int64 updated_at_ms = 6;
+}
+
+// Replaces a workspace's to-do list (a person editing it). Returns the Workspace.
+message SaveTodos {
+  string workspace_id = 1;
+  repeated Todo todos = 2;
+}
+
+enum ArtifactFormat {
+  ARTIFACT_FORMAT_UNSPECIFIED = 0;
+  ARTIFACT_FORMAT_HTML = 1;
+  ARTIFACT_FORMAT_MARKDOWN = 2;
+  ARTIFACT_FORMAT_SVG = 3;
+  // media_type says which (image/png, image/jpeg, ...).
+  ARTIFACT_FORMAT_IMAGE = 4;
+  ARTIFACT_FORMAT_TEXT = 5;
+  // A live page, e.g. the dev server: `url` is set and there is no content.
+  ARTIFACT_FORMAT_URL = 6;
+}
+
+message Artifact {
+  string id = 1;
+  string title = 2;
+  ArtifactFormat format = 3;
+  string media_type = 4;
+  // The session that showed it.
+  string session_id = 5;
+  int64 updated_at_ms = 6;
+  // Bumped each time the agent shows it again with new content.
+  uint32 version = 7;
+  int64 size = 8;
+  // The file it was read from, if any (as the agent gave it).
+  string source_path = 9;
+  // URL artifacts only.
+  string url = 10;
+}
+
+message GetArtifact {
+  string workspace_id = 1;
+  string artifact_id = 2;
+}
+
+message ArtifactContent {
+  Artifact artifact = 1;
+  bytes data = 2;
+}
+
+message RemoveArtifact {
+  string workspace_id = 1;
+  string artifact_id = 2;
 }

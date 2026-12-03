@@ -441,3 +441,47 @@ func (c *Client) ResolveMcpConfig(ctx context.Context) (*domestiquev1.McpConfig,
 	}
 	return r.GetMcpConfig(), nil
 }
+
+// ---- agent tools
+
+// CallAgentTool runs one of Domestique's agent tools on behalf of a session (what `domestique mcp` does).
+func (c *Client) CallAgentTool(ctx context.Context, sessionID, name, argumentsJSON string) (*domestiquev1.AgentToolResult, error) {
+	r, err := c.Do(ctx, &domestiquev1.Request{Command: &domestiquev1.Request_CallAgentTool{CallAgentTool: &domestiquev1.CallAgentTool{
+		SessionId: sessionID, Name: name, ArgumentsJson: argumentsJSON,
+	}}})
+	if err != nil {
+		return nil, err
+	}
+	return r.GetAgentToolResult(), nil
+}
+
+// CompleteClientAction answers a ClientAction this client received on its server subscription.
+func (c *Client) CompleteClientAction(ctx context.Context, id, text string, isError bool) error {
+	_, err := c.Do(ctx, &domestiquev1.Request{Command: &domestiquev1.Request_CompleteClientAction{CompleteClientAction: &domestiquev1.CompleteClientAction{
+		Id: id, Text: text, IsError: isError,
+	}}})
+	return err
+}
+
+// SaveTodos replaces a workspace's to-do list.
+func (c *Client) SaveTodos(ctx context.Context, workspaceID string, todos []*domestiquev1.Todo) (*domestiquev1.Workspace, error) {
+	r, err := c.Do(ctx, &domestiquev1.Request{Command: &domestiquev1.Request_SaveTodos{SaveTodos: &domestiquev1.SaveTodos{WorkspaceId: workspaceID, Todos: todos}}})
+	if err != nil {
+		return nil, err
+	}
+	return r.GetWorkspace(), nil
+}
+
+// Artifact returns an artifact and its content.
+func (c *Client) Artifact(ctx context.Context, workspaceID, artifactID string) (*domestiquev1.ArtifactContent, error) {
+	r, err := c.Do(ctx, &domestiquev1.Request{Command: &domestiquev1.Request_GetArtifact{GetArtifact: &domestiquev1.GetArtifact{WorkspaceId: workspaceID, ArtifactId: artifactID}}})
+	if err != nil {
+		return nil, err
+	}
+	return r.GetArtifact(), nil
+}
+
+func (c *Client) RemoveArtifact(ctx context.Context, workspaceID, artifactID string) error {
+	_, err := c.Do(ctx, &domestiquev1.Request{Command: &domestiquev1.Request_RemoveArtifact{RemoveArtifact: &domestiquev1.RemoveArtifact{WorkspaceId: workspaceID, ArtifactId: artifactID}}})
+	return err
+}

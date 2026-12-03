@@ -1085,6 +1085,124 @@ func (McpTransport) EnumDescriptor() ([]byte, []int) {
 	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{18}
 }
 
+type TodoStatus int32
+
+const (
+	TodoStatus_TODO_STATUS_UNSPECIFIED TodoStatus = 0
+	TodoStatus_TODO_STATUS_PENDING     TodoStatus = 1
+	TodoStatus_TODO_STATUS_IN_PROGRESS TodoStatus = 2
+	TodoStatus_TODO_STATUS_DONE        TodoStatus = 3
+	TodoStatus_TODO_STATUS_BLOCKED     TodoStatus = 4
+)
+
+// Enum value maps for TodoStatus.
+var (
+	TodoStatus_name = map[int32]string{
+		0: "TODO_STATUS_UNSPECIFIED",
+		1: "TODO_STATUS_PENDING",
+		2: "TODO_STATUS_IN_PROGRESS",
+		3: "TODO_STATUS_DONE",
+		4: "TODO_STATUS_BLOCKED",
+	}
+	TodoStatus_value = map[string]int32{
+		"TODO_STATUS_UNSPECIFIED": 0,
+		"TODO_STATUS_PENDING":     1,
+		"TODO_STATUS_IN_PROGRESS": 2,
+		"TODO_STATUS_DONE":        3,
+		"TODO_STATUS_BLOCKED":     4,
+	}
+)
+
+func (x TodoStatus) Enum() *TodoStatus {
+	p := new(TodoStatus)
+	*p = x
+	return p
+}
+
+func (x TodoStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TodoStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_domestique_v1_domestique_proto_enumTypes[19].Descriptor()
+}
+
+func (TodoStatus) Type() protoreflect.EnumType {
+	return &file_domestique_v1_domestique_proto_enumTypes[19]
+}
+
+func (x TodoStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TodoStatus.Descriptor instead.
+func (TodoStatus) EnumDescriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{19}
+}
+
+type ArtifactFormat int32
+
+const (
+	ArtifactFormat_ARTIFACT_FORMAT_UNSPECIFIED ArtifactFormat = 0
+	ArtifactFormat_ARTIFACT_FORMAT_HTML        ArtifactFormat = 1
+	ArtifactFormat_ARTIFACT_FORMAT_MARKDOWN    ArtifactFormat = 2
+	ArtifactFormat_ARTIFACT_FORMAT_SVG         ArtifactFormat = 3
+	// media_type says which (image/png, image/jpeg, ...).
+	ArtifactFormat_ARTIFACT_FORMAT_IMAGE ArtifactFormat = 4
+	ArtifactFormat_ARTIFACT_FORMAT_TEXT  ArtifactFormat = 5
+	// A live page, e.g. the dev server: `url` is set and there is no content.
+	ArtifactFormat_ARTIFACT_FORMAT_URL ArtifactFormat = 6
+)
+
+// Enum value maps for ArtifactFormat.
+var (
+	ArtifactFormat_name = map[int32]string{
+		0: "ARTIFACT_FORMAT_UNSPECIFIED",
+		1: "ARTIFACT_FORMAT_HTML",
+		2: "ARTIFACT_FORMAT_MARKDOWN",
+		3: "ARTIFACT_FORMAT_SVG",
+		4: "ARTIFACT_FORMAT_IMAGE",
+		5: "ARTIFACT_FORMAT_TEXT",
+		6: "ARTIFACT_FORMAT_URL",
+	}
+	ArtifactFormat_value = map[string]int32{
+		"ARTIFACT_FORMAT_UNSPECIFIED": 0,
+		"ARTIFACT_FORMAT_HTML":        1,
+		"ARTIFACT_FORMAT_MARKDOWN":    2,
+		"ARTIFACT_FORMAT_SVG":         3,
+		"ARTIFACT_FORMAT_IMAGE":       4,
+		"ARTIFACT_FORMAT_TEXT":        5,
+		"ARTIFACT_FORMAT_URL":         6,
+	}
+)
+
+func (x ArtifactFormat) Enum() *ArtifactFormat {
+	p := new(ArtifactFormat)
+	*p = x
+	return p
+}
+
+func (x ArtifactFormat) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ArtifactFormat) Descriptor() protoreflect.EnumDescriptor {
+	return file_domestique_v1_domestique_proto_enumTypes[20].Descriptor()
+}
+
+func (ArtifactFormat) Type() protoreflect.EnumType {
+	return &file_domestique_v1_domestique_proto_enumTypes[20]
+}
+
+func (x ArtifactFormat) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ArtifactFormat.Descriptor instead.
+func (ArtifactFormat) EnumDescriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{20}
+}
+
 type ClientFrame struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Frame:
@@ -1746,6 +1864,11 @@ type Request struct {
 	//	*Request_SaveMcpServer
 	//	*Request_RemoveMcpServer
 	//	*Request_ResolveMcpConfig
+	//	*Request_CallAgentTool
+	//	*Request_CompleteClientAction
+	//	*Request_SaveTodos
+	//	*Request_GetArtifact
+	//	*Request_RemoveArtifact
 	//	*Request_ProcessInput
 	//	*Request_ResizeProcess
 	//	*Request_SignalProcess
@@ -2132,6 +2255,51 @@ func (x *Request) GetResolveMcpConfig() *ResolveMcpConfig {
 	return nil
 }
 
+func (x *Request) GetCallAgentTool() *CallAgentTool {
+	if x != nil {
+		if x, ok := x.Command.(*Request_CallAgentTool); ok {
+			return x.CallAgentTool
+		}
+	}
+	return nil
+}
+
+func (x *Request) GetCompleteClientAction() *CompleteClientAction {
+	if x != nil {
+		if x, ok := x.Command.(*Request_CompleteClientAction); ok {
+			return x.CompleteClientAction
+		}
+	}
+	return nil
+}
+
+func (x *Request) GetSaveTodos() *SaveTodos {
+	if x != nil {
+		if x, ok := x.Command.(*Request_SaveTodos); ok {
+			return x.SaveTodos
+		}
+	}
+	return nil
+}
+
+func (x *Request) GetGetArtifact() *GetArtifact {
+	if x != nil {
+		if x, ok := x.Command.(*Request_GetArtifact); ok {
+			return x.GetArtifact
+		}
+	}
+	return nil
+}
+
+func (x *Request) GetRemoveArtifact() *RemoveArtifact {
+	if x != nil {
+		if x, ok := x.Command.(*Request_RemoveArtifact); ok {
+			return x.RemoveArtifact
+		}
+	}
+	return nil
+}
+
 func (x *Request) GetProcessInput() *ProcessInput {
 	if x != nil {
 		if x, ok := x.Command.(*Request_ProcessInput); ok {
@@ -2336,6 +2504,27 @@ type Request_ResolveMcpConfig struct {
 	ResolveMcpConfig *ResolveMcpConfig `protobuf:"bytes,103,opt,name=resolve_mcp_config,json=resolveMcpConfig,proto3,oneof"`
 }
 
+type Request_CallAgentTool struct {
+	// Domestique's own tools for agents, and what clients do for them (see "Agent tools" below).
+	CallAgentTool *CallAgentTool `protobuf:"bytes,110,opt,name=call_agent_tool,json=callAgentTool,proto3,oneof"`
+}
+
+type Request_CompleteClientAction struct {
+	CompleteClientAction *CompleteClientAction `protobuf:"bytes,111,opt,name=complete_client_action,json=completeClientAction,proto3,oneof"`
+}
+
+type Request_SaveTodos struct {
+	SaveTodos *SaveTodos `protobuf:"bytes,112,opt,name=save_todos,json=saveTodos,proto3,oneof"`
+}
+
+type Request_GetArtifact struct {
+	GetArtifact *GetArtifact `protobuf:"bytes,113,opt,name=get_artifact,json=getArtifact,proto3,oneof"`
+}
+
+type Request_RemoveArtifact struct {
+	RemoveArtifact *RemoveArtifact `protobuf:"bytes,114,opt,name=remove_artifact,json=removeArtifact,proto3,oneof"`
+}
+
 type Request_ProcessInput struct {
 	// Running processes (see ProcessTarget).
 	ProcessInput *ProcessInput `protobuf:"bytes,50,opt,name=process_input,json=processInput,proto3,oneof"`
@@ -2433,6 +2622,16 @@ func (*Request_RemoveMcpServer) isRequest_Command() {}
 
 func (*Request_ResolveMcpConfig) isRequest_Command() {}
 
+func (*Request_CallAgentTool) isRequest_Command() {}
+
+func (*Request_CompleteClientAction) isRequest_Command() {}
+
+func (*Request_SaveTodos) isRequest_Command() {}
+
+func (*Request_GetArtifact) isRequest_Command() {}
+
+func (*Request_RemoveArtifact) isRequest_Command() {}
+
 func (*Request_ProcessInput) isRequest_Command() {}
 
 func (*Request_ResizeProcess) isRequest_Command() {}
@@ -2474,6 +2673,8 @@ type Response struct {
 	//	*Response_McpServers
 	//	*Response_McpServer
 	//	*Response_McpConfig
+	//	*Response_AgentToolResult
+	//	*Response_Artifact
 	Result        isResponse_Result `protobuf_oneof:"result"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2739,6 +2940,24 @@ func (x *Response) GetMcpConfig() *McpConfig {
 	return nil
 }
 
+func (x *Response) GetAgentToolResult() *AgentToolResult {
+	if x != nil {
+		if x, ok := x.Result.(*Response_AgentToolResult); ok {
+			return x.AgentToolResult
+		}
+	}
+	return nil
+}
+
+func (x *Response) GetArtifact() *ArtifactContent {
+	if x != nil {
+		if x, ok := x.Result.(*Response_Artifact); ok {
+			return x.Artifact
+		}
+	}
+	return nil
+}
+
 type isResponse_Result interface {
 	isResponse_Result()
 }
@@ -2839,6 +3058,14 @@ type Response_McpConfig struct {
 	McpConfig *McpConfig `protobuf:"bytes,103,opt,name=mcp_config,json=mcpConfig,proto3,oneof"`
 }
 
+type Response_AgentToolResult struct {
+	AgentToolResult *AgentToolResult `protobuf:"bytes,110,opt,name=agent_tool_result,json=agentToolResult,proto3,oneof"`
+}
+
+type Response_Artifact struct {
+	Artifact *ArtifactContent `protobuf:"bytes,113,opt,name=artifact,proto3,oneof"`
+}
+
 func (*Response_Error) isResponse_Result() {}
 
 func (*Response_Empty) isResponse_Result() {}
@@ -2886,6 +3113,10 @@ func (*Response_McpServers) isResponse_Result() {}
 func (*Response_McpServer) isResponse_Result() {}
 
 func (*Response_McpConfig) isResponse_Result() {}
+
+func (*Response_AgentToolResult) isResponse_Result() {}
+
+func (*Response_Artifact) isResponse_Result() {}
 
 type Empty struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -3872,6 +4103,7 @@ type Event struct {
 	//	*Event_WorkspaceRemoved
 	//	*Event_SessionUpserted
 	//	*Event_SessionRemoved
+	//	*Event_ClientAction
 	//	*Event_ItemUpserted
 	//	*Event_AppendText
 	//	*Event_TurnStarted
@@ -4003,6 +4235,15 @@ func (x *Event) GetSessionRemoved() string {
 		}
 	}
 	return ""
+}
+
+func (x *Event) GetClientAction() *ClientAction {
+	if x != nil {
+		if x, ok := x.Payload.(*Event_ClientAction); ok {
+			return x.ClientAction
+		}
+	}
+	return nil
 }
 
 func (x *Event) GetItemUpserted() *TranscriptItem {
@@ -4164,6 +4405,12 @@ type Event_SessionRemoved struct {
 	SessionRemoved string `protobuf:"bytes,16,opt,name=session_removed,json=sessionRemoved,proto3,oneof"`
 }
 
+type Event_ClientAction struct {
+	// Sent to one client only (one that said "client-actions" in Hello): something an agent asked
+	// for that this client owns, e.g. restarting a run task. Answer with CompleteClientAction.
+	ClientAction *ClientAction `protobuf:"bytes,17,opt,name=client_action,json=clientAction,proto3,oneof"`
+}
+
 type Event_ItemUpserted struct {
 	// Session stream.
 	ItemUpserted *TranscriptItem `protobuf:"bytes,30,opt,name=item_upserted,json=itemUpserted,proto3,oneof"`
@@ -4236,6 +4483,8 @@ func (*Event_WorkspaceRemoved) isEvent_Payload() {}
 func (*Event_SessionUpserted) isEvent_Payload() {}
 
 func (*Event_SessionRemoved) isEvent_Payload() {}
+
+func (*Event_ClientAction) isEvent_Payload() {}
 
 func (*Event_ItemUpserted) isEvent_Payload() {}
 
@@ -4945,7 +5194,12 @@ type Workspace struct {
 	HasUnread   bool   `protobuf:"varint,14,opt,name=has_unread,json=hasUnread,proto3" json:"has_unread,omitempty"`
 	// Short free-text name written by an AI from the first prompt, e.g. "Auto-name workspaces". Shown
 	// instead of `name` when set; `name` stays the folder-safe id. Empty until named.
-	Title         string `protobuf:"bytes,15,opt,name=title,proto3" json:"title,omitempty"`
+	Title string `protobuf:"bytes,15,opt,name=title,proto3" json:"title,omitempty"`
+	// The workspace's to-do list, in order. Agents keep it current through their Domestique tools;
+	// people edit it with SaveTodos.
+	Todos []*Todo `protobuf:"bytes,16,rep,name=todos,proto3" json:"todos,omitempty"`
+	// What agents have shown in this workspace, oldest first. Content comes from GetArtifact.
+	Artifacts     []*Artifact `protobuf:"bytes,17,rep,name=artifacts,proto3" json:"artifacts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5083,6 +5337,20 @@ func (x *Workspace) GetTitle() string {
 		return x.Title
 	}
 	return ""
+}
+
+func (x *Workspace) GetTodos() []*Todo {
+	if x != nil {
+		return x.Todos
+	}
+	return nil
+}
+
+func (x *Workspace) GetArtifacts() []*Artifact {
+	if x != nil {
+		return x.Artifacts
+	}
+	return nil
 }
 
 type WorkspaceList struct {
@@ -10145,6 +10413,680 @@ func (x *McpConfig) GetServerCount() uint32 {
 	return 0
 }
 
+// Runs one of the Domestique tools on behalf of a session (what `domestique mcp` sends).
+type CallAgentTool struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// e.g. "todo_start".
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The tool's arguments as a JSON object.
+	ArgumentsJson string `protobuf:"bytes,3,opt,name=arguments_json,json=argumentsJson,proto3" json:"arguments_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CallAgentTool) Reset() {
+	*x = CallAgentTool{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[113]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CallAgentTool) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CallAgentTool) ProtoMessage() {}
+
+func (x *CallAgentTool) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[113]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CallAgentTool.ProtoReflect.Descriptor instead.
+func (*CallAgentTool) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{113}
+}
+
+func (x *CallAgentTool) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *CallAgentTool) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CallAgentTool) GetArgumentsJson() string {
+	if x != nil {
+		return x.ArgumentsJson
+	}
+	return ""
+}
+
+type AgentToolResult struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What the agent reads back.
+	Text          string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	IsError       bool   `protobuf:"varint,2,opt,name=is_error,json=isError,proto3" json:"is_error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentToolResult) Reset() {
+	*x = AgentToolResult{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[114]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentToolResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentToolResult) ProtoMessage() {}
+
+func (x *AgentToolResult) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[114]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentToolResult.ProtoReflect.Descriptor instead.
+func (*AgentToolResult) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{114}
+}
+
+func (x *AgentToolResult) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *AgentToolResult) GetIsError() bool {
+	if x != nil {
+		return x.IsError
+	}
+	return false
+}
+
+// A request from an agent that a client carries out (the run dock and pull requests live in the
+// Mac app). The server picks one connected client that sent the "client-actions" capability.
+type ClientAction struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	WorkspaceId string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	SessionId   string                 `protobuf:"bytes,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// run.status, run.start, run.stop, run.restart, run.logs, git.status, ship.instructions,
+	// ship.link_pr, ship.merge, ship.ci_failures, notify. Clients answer unknown kinds with an error.
+	Kind string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
+	// A JSON object (the tool's arguments).
+	ArgumentsJson string `protobuf:"bytes,5,opt,name=arguments_json,json=argumentsJson,proto3" json:"arguments_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClientAction) Reset() {
+	*x = ClientAction{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[115]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClientAction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClientAction) ProtoMessage() {}
+
+func (x *ClientAction) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[115]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClientAction.ProtoReflect.Descriptor instead.
+func (*ClientAction) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{115}
+}
+
+func (x *ClientAction) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ClientAction) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *ClientAction) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ClientAction) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ClientAction) GetArgumentsJson() string {
+	if x != nil {
+		return x.ArgumentsJson
+	}
+	return ""
+}
+
+type CompleteClientAction struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	IsError bool                   `protobuf:"varint,2,opt,name=is_error,json=isError,proto3" json:"is_error,omitempty"`
+	// Shown to the agent as the tool's result.
+	Text          string `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteClientAction) Reset() {
+	*x = CompleteClientAction{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[116]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteClientAction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteClientAction) ProtoMessage() {}
+
+func (x *CompleteClientAction) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[116]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteClientAction.ProtoReflect.Descriptor instead.
+func (*CompleteClientAction) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{116}
+}
+
+func (x *CompleteClientAction) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CompleteClientAction) GetIsError() bool {
+	if x != nil {
+		return x.IsError
+	}
+	return false
+}
+
+func (x *CompleteClientAction) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+type Todo struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Short and stable, e.g. "t3". Assigned by the server when empty.
+	Id      string     `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Content string     `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	Status  TodoStatus `protobuf:"varint,3,opt,name=status,proto3,enum=domestique.v1.TodoStatus" json:"status,omitempty"`
+	// Optional: what was done, or why it's blocked.
+	Note string `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
+	// The session that last changed it; empty when a person did.
+	SessionId     string `protobuf:"bytes,5,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	UpdatedAtMs   int64  `protobuf:"varint,6,opt,name=updated_at_ms,json=updatedAtMs,proto3" json:"updated_at_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Todo) Reset() {
+	*x = Todo{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[117]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Todo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Todo) ProtoMessage() {}
+
+func (x *Todo) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[117]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Todo.ProtoReflect.Descriptor instead.
+func (*Todo) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{117}
+}
+
+func (x *Todo) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Todo) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *Todo) GetStatus() TodoStatus {
+	if x != nil {
+		return x.Status
+	}
+	return TodoStatus_TODO_STATUS_UNSPECIFIED
+}
+
+func (x *Todo) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *Todo) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *Todo) GetUpdatedAtMs() int64 {
+	if x != nil {
+		return x.UpdatedAtMs
+	}
+	return 0
+}
+
+// Replaces a workspace's to-do list (a person editing it). Returns the Workspace.
+type SaveTodos struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId   string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Todos         []*Todo                `protobuf:"bytes,2,rep,name=todos,proto3" json:"todos,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveTodos) Reset() {
+	*x = SaveTodos{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[118]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveTodos) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveTodos) ProtoMessage() {}
+
+func (x *SaveTodos) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[118]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveTodos.ProtoReflect.Descriptor instead.
+func (*SaveTodos) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{118}
+}
+
+func (x *SaveTodos) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *SaveTodos) GetTodos() []*Todo {
+	if x != nil {
+		return x.Todos
+	}
+	return nil
+}
+
+type Artifact struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title     string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Format    ArtifactFormat         `protobuf:"varint,3,opt,name=format,proto3,enum=domestique.v1.ArtifactFormat" json:"format,omitempty"`
+	MediaType string                 `protobuf:"bytes,4,opt,name=media_type,json=mediaType,proto3" json:"media_type,omitempty"`
+	// The session that showed it.
+	SessionId   string `protobuf:"bytes,5,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	UpdatedAtMs int64  `protobuf:"varint,6,opt,name=updated_at_ms,json=updatedAtMs,proto3" json:"updated_at_ms,omitempty"`
+	// Bumped each time the agent shows it again with new content.
+	Version uint32 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
+	Size    int64  `protobuf:"varint,8,opt,name=size,proto3" json:"size,omitempty"`
+	// The file it was read from, if any (as the agent gave it).
+	SourcePath string `protobuf:"bytes,9,opt,name=source_path,json=sourcePath,proto3" json:"source_path,omitempty"`
+	// URL artifacts only.
+	Url           string `protobuf:"bytes,10,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Artifact) Reset() {
+	*x = Artifact{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[119]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Artifact) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Artifact) ProtoMessage() {}
+
+func (x *Artifact) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[119]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Artifact.ProtoReflect.Descriptor instead.
+func (*Artifact) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{119}
+}
+
+func (x *Artifact) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Artifact) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Artifact) GetFormat() ArtifactFormat {
+	if x != nil {
+		return x.Format
+	}
+	return ArtifactFormat_ARTIFACT_FORMAT_UNSPECIFIED
+}
+
+func (x *Artifact) GetMediaType() string {
+	if x != nil {
+		return x.MediaType
+	}
+	return ""
+}
+
+func (x *Artifact) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *Artifact) GetUpdatedAtMs() int64 {
+	if x != nil {
+		return x.UpdatedAtMs
+	}
+	return 0
+}
+
+func (x *Artifact) GetVersion() uint32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *Artifact) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *Artifact) GetSourcePath() string {
+	if x != nil {
+		return x.SourcePath
+	}
+	return ""
+}
+
+func (x *Artifact) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+type GetArtifact struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId   string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	ArtifactId    string                 `protobuf:"bytes,2,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetArtifact) Reset() {
+	*x = GetArtifact{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[120]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetArtifact) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetArtifact) ProtoMessage() {}
+
+func (x *GetArtifact) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[120]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetArtifact.ProtoReflect.Descriptor instead.
+func (*GetArtifact) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{120}
+}
+
+func (x *GetArtifact) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *GetArtifact) GetArtifactId() string {
+	if x != nil {
+		return x.ArtifactId
+	}
+	return ""
+}
+
+type ArtifactContent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Artifact      *Artifact              `protobuf:"bytes,1,opt,name=artifact,proto3" json:"artifact,omitempty"`
+	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactContent) Reset() {
+	*x = ArtifactContent{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[121]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactContent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactContent) ProtoMessage() {}
+
+func (x *ArtifactContent) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[121]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactContent.ProtoReflect.Descriptor instead.
+func (*ArtifactContent) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{121}
+}
+
+func (x *ArtifactContent) GetArtifact() *Artifact {
+	if x != nil {
+		return x.Artifact
+	}
+	return nil
+}
+
+func (x *ArtifactContent) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type RemoveArtifact struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId   string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	ArtifactId    string                 `protobuf:"bytes,2,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveArtifact) Reset() {
+	*x = RemoveArtifact{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[122]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveArtifact) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveArtifact) ProtoMessage() {}
+
+func (x *RemoveArtifact) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[122]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveArtifact.ProtoReflect.Descriptor instead.
+func (*RemoveArtifact) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{122}
+}
+
+func (x *RemoveArtifact) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *RemoveArtifact) GetArtifactId() string {
+	if x != nil {
+		return x.ArtifactId
+	}
+	return ""
+}
+
 var File_domestique_v1_domestique_proto protoreflect.FileDescriptor
 
 const file_domestique_v1_domestique_proto_rawDesc = "" +
@@ -10189,7 +11131,7 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x0fsubscription_id\x18\x01 \x01(\x04R\x0esubscriptionId\x12\x1d\n" +
 	"\n" +
 	"resume_seq\x18\x02 \x01(\x04R\tresumeSeq\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x97\x18\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x82\x1b\n" +
 	"\aRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12'\n" +
 	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\x12F\n" +
@@ -10232,7 +11174,13 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x10list_mcp_servers\x18d \x01(\v2\x1d.domestique.v1.ListMcpServersH\x00R\x0elistMcpServers\x12F\n" +
 	"\x0fsave_mcp_server\x18e \x01(\v2\x1c.domestique.v1.SaveMcpServerH\x00R\rsaveMcpServer\x12L\n" +
 	"\x11remove_mcp_server\x18f \x01(\v2\x1e.domestique.v1.RemoveMcpServerH\x00R\x0fremoveMcpServer\x12O\n" +
-	"\x12resolve_mcp_config\x18g \x01(\v2\x1f.domestique.v1.ResolveMcpConfigH\x00R\x10resolveMcpConfig\x12B\n" +
+	"\x12resolve_mcp_config\x18g \x01(\v2\x1f.domestique.v1.ResolveMcpConfigH\x00R\x10resolveMcpConfig\x12F\n" +
+	"\x0fcall_agent_tool\x18n \x01(\v2\x1c.domestique.v1.CallAgentToolH\x00R\rcallAgentTool\x12[\n" +
+	"\x16complete_client_action\x18o \x01(\v2#.domestique.v1.CompleteClientActionH\x00R\x14completeClientAction\x129\n" +
+	"\n" +
+	"save_todos\x18p \x01(\v2\x18.domestique.v1.SaveTodosH\x00R\tsaveTodos\x12?\n" +
+	"\fget_artifact\x18q \x01(\v2\x1a.domestique.v1.GetArtifactH\x00R\vgetArtifact\x12H\n" +
+	"\x0fremove_artifact\x18r \x01(\v2\x1d.domestique.v1.RemoveArtifactH\x00R\x0eremoveArtifact\x12B\n" +
 	"\rprocess_input\x182 \x01(\v2\x1b.domestique.v1.ProcessInputH\x00R\fprocessInput\x12E\n" +
 	"\x0eresize_process\x183 \x01(\v2\x1c.domestique.v1.ResizeProcessH\x00R\rresizeProcess\x12E\n" +
 	"\x0esignal_process\x184 \x01(\v2\x1c.domestique.v1.SignalProcessH\x00R\rsignalProcess\x12?\n" +
@@ -10240,7 +11188,7 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\vlist_tokens\x18[ \x01(\v2\x19.domestique.v1.ListTokensH\x00R\n" +
 	"listTokens\x12?\n" +
 	"\frevoke_token\x18\\ \x01(\v2\x1a.domestique.v1.RevokeTokenH\x00R\vrevokeTokenB\t\n" +
-	"\acommandJ\x04\bF\x10PJ\x04\bY\x10Z\"\xb7\v\n" +
+	"\acommandJ\x04\bF\x10PJ\x04\bY\x10Z\"\xc3\f\n" +
 	"\bResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12,\n" +
 	"\x05error\x18\x02 \x01(\v2\x14.domestique.v1.ErrorH\x00R\x05error\x12,\n" +
@@ -10277,7 +11225,9 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\n" +
 	"mcp_server\x18e \x01(\v2\x18.domestique.v1.McpServerH\x00R\tmcpServer\x129\n" +
 	"\n" +
-	"mcp_config\x18g \x01(\v2\x18.domestique.v1.McpConfigH\x00R\tmcpConfigB\b\n" +
+	"mcp_config\x18g \x01(\v2\x18.domestique.v1.McpConfigH\x00R\tmcpConfig\x12L\n" +
+	"\x11agent_tool_result\x18n \x01(\v2\x1e.domestique.v1.AgentToolResultH\x00R\x0fagentToolResult\x12<\n" +
+	"\bartifact\x18q \x01(\v2\x1e.domestique.v1.ArtifactContentH\x00R\bartifactB\b\n" +
 	"\x06result\"\a\n" +
 	"\x05Empty\"O\n" +
 	"\x05Error\x12,\n" +
@@ -10347,8 +11297,7 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x0fSubscribeResult\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\x04R\x0esubscriptionId\"6\n" +
 	"\vUnsubscribe\x12'\n" +
-	"\x0fsubscription_id\x18\x01 \x01(\x04R\x0esubscriptionId\"\xee\n" +
-	"\n" +
+	"\x0fsubscription_id\x18\x01 \x01(\x04R\x0esubscriptionId\"\xb2\v\n" +
 	"\x05Event\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\x04R\x0esubscriptionId\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12H\n" +
@@ -10359,7 +11308,8 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x12workspace_upserted\x18\r \x01(\v2\x18.domestique.v1.WorkspaceH\x00R\x11workspaceUpserted\x12-\n" +
 	"\x11workspace_removed\x18\x0e \x01(\tH\x00R\x10workspaceRemoved\x12C\n" +
 	"\x10session_upserted\x18\x0f \x01(\v2\x16.domestique.v1.SessionH\x00R\x0fsessionUpserted\x12)\n" +
-	"\x0fsession_removed\x18\x10 \x01(\tH\x00R\x0esessionRemoved\x12D\n" +
+	"\x0fsession_removed\x18\x10 \x01(\tH\x00R\x0esessionRemoved\x12B\n" +
+	"\rclient_action\x18\x11 \x01(\v2\x1b.domestique.v1.ClientActionH\x00R\fclientAction\x12D\n" +
 	"\ritem_upserted\x18\x1e \x01(\v2\x1d.domestique.v1.TranscriptItemH\x00R\fitemUpserted\x12<\n" +
 	"\vappend_text\x18\x1f \x01(\v2\x19.domestique.v1.AppendTextH\x00R\n" +
 	"appendText\x12?\n" +
@@ -10421,7 +11371,7 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x0e\n" +
 	"\x02id\x18\x04 \x01(\tR\x02id\"7\n" +
 	"\x10RemoveRepository\x12#\n" +
-	"\rrepository_id\x18\x01 \x01(\tR\frepositoryId\"\xbb\x03\n" +
+	"\rrepository_id\x18\x01 \x01(\tR\frepositoryId\"\x9d\x04\n" +
 	"\tWorkspace\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12#\n" +
 	"\rrepository_id\x18\x02 \x01(\tR\frepositoryId\x12\x12\n" +
@@ -10441,7 +11391,9 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x06pr_url\x18\r \x01(\tR\x05prUrl\x12\x1d\n" +
 	"\n" +
 	"has_unread\x18\x0e \x01(\bR\thasUnread\x12\x14\n" +
-	"\x05title\x18\x0f \x01(\tR\x05title\"I\n" +
+	"\x05title\x18\x0f \x01(\tR\x05title\x12)\n" +
+	"\x05todos\x18\x10 \x03(\v2\x13.domestique.v1.TodoR\x05todos\x125\n" +
+	"\tartifacts\x18\x11 \x03(\v2\x17.domestique.v1.ArtifactR\tartifacts\"I\n" +
 	"\rWorkspaceList\x128\n" +
 	"\n" +
 	"workspaces\x18\x01 \x03(\v2\x18.domestique.v1.WorkspaceR\n" +
@@ -10880,7 +11832,63 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x10ResolveMcpConfig\"B\n" +
 	"\tMcpConfig\x12\x12\n" +
 	"\x04json\x18\x01 \x01(\tR\x04json\x12!\n" +
-	"\fserver_count\x18\x02 \x01(\rR\vserverCount*K\n" +
+	"\fserver_count\x18\x02 \x01(\rR\vserverCount\"i\n" +
+	"\rCallAgentTool\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12%\n" +
+	"\x0earguments_json\x18\x03 \x01(\tR\rargumentsJson\"@\n" +
+	"\x0fAgentToolResult\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x19\n" +
+	"\bis_error\x18\x02 \x01(\bR\aisError\"\x9b\x01\n" +
+	"\fClientAction\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x03 \x01(\tR\tsessionId\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\x12%\n" +
+	"\x0earguments_json\x18\x05 \x01(\tR\rargumentsJson\"U\n" +
+	"\x14CompleteClientAction\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
+	"\bis_error\x18\x02 \x01(\bR\aisError\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\"\xba\x01\n" +
+	"\x04Todo\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\tR\acontent\x121\n" +
+	"\x06status\x18\x03 \x01(\x0e2\x19.domestique.v1.TodoStatusR\x06status\x12\x12\n" +
+	"\x04note\x18\x04 \x01(\tR\x04note\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x05 \x01(\tR\tsessionId\x12\"\n" +
+	"\rupdated_at_ms\x18\x06 \x01(\x03R\vupdatedAtMs\"Y\n" +
+	"\tSaveTodos\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12)\n" +
+	"\x05todos\x18\x02 \x03(\v2\x13.domestique.v1.TodoR\x05todos\"\xaa\x02\n" +
+	"\bArtifact\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x125\n" +
+	"\x06format\x18\x03 \x01(\x0e2\x1d.domestique.v1.ArtifactFormatR\x06format\x12\x1d\n" +
+	"\n" +
+	"media_type\x18\x04 \x01(\tR\tmediaType\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x05 \x01(\tR\tsessionId\x12\"\n" +
+	"\rupdated_at_ms\x18\x06 \x01(\x03R\vupdatedAtMs\x12\x18\n" +
+	"\aversion\x18\a \x01(\rR\aversion\x12\x12\n" +
+	"\x04size\x18\b \x01(\x03R\x04size\x12\x1f\n" +
+	"\vsource_path\x18\t \x01(\tR\n" +
+	"sourcePath\x12\x10\n" +
+	"\x03url\x18\n" +
+	" \x01(\tR\x03url\"Q\n" +
+	"\vGetArtifact\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x1f\n" +
+	"\vartifact_id\x18\x02 \x01(\tR\n" +
+	"artifactId\"Z\n" +
+	"\x0fArtifactContent\x123\n" +
+	"\bartifact\x18\x01 \x01(\v2\x17.domestique.v1.ArtifactR\bartifact\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"T\n" +
+	"\x0eRemoveArtifact\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x1f\n" +
+	"\vartifact_id\x18\x02 \x01(\tR\n" +
+	"artifactId*K\n" +
 	"\x0fProtocolVersion\x12 \n" +
 	"\x1cPROTOCOL_VERSION_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12PROTOCOL_VERSION_1\x10\x01*\xb4\x02\n" +
@@ -10993,7 +12001,22 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x19MCP_TRANSPORT_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13MCP_TRANSPORT_STDIO\x10\x01\x12\x16\n" +
 	"\x12MCP_TRANSPORT_HTTP\x10\x02\x12\x15\n" +
-	"\x11MCP_TRANSPORT_SSE\x10\x03BOZDgithub.com/arbarlow/domestique/server/gen/domestique/v1;domestiquev1\xba\x02\x06Proto_b\x06proto3"
+	"\x11MCP_TRANSPORT_SSE\x10\x03*\x8e\x01\n" +
+	"\n" +
+	"TodoStatus\x12\x1b\n" +
+	"\x17TODO_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13TODO_STATUS_PENDING\x10\x01\x12\x1b\n" +
+	"\x17TODO_STATUS_IN_PROGRESS\x10\x02\x12\x14\n" +
+	"\x10TODO_STATUS_DONE\x10\x03\x12\x17\n" +
+	"\x13TODO_STATUS_BLOCKED\x10\x04*\xd0\x01\n" +
+	"\x0eArtifactFormat\x12\x1f\n" +
+	"\x1bARTIFACT_FORMAT_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14ARTIFACT_FORMAT_HTML\x10\x01\x12\x1c\n" +
+	"\x18ARTIFACT_FORMAT_MARKDOWN\x10\x02\x12\x17\n" +
+	"\x13ARTIFACT_FORMAT_SVG\x10\x03\x12\x19\n" +
+	"\x15ARTIFACT_FORMAT_IMAGE\x10\x04\x12\x18\n" +
+	"\x14ARTIFACT_FORMAT_TEXT\x10\x05\x12\x17\n" +
+	"\x13ARTIFACT_FORMAT_URL\x10\x06BOZDgithub.com/arbarlow/domestique/server/gen/domestique/v1;domestiquev1\xba\x02\x06Proto_b\x06proto3"
 
 var (
 	file_domestique_v1_domestique_proto_rawDescOnce sync.Once
@@ -11007,8 +12030,8 @@ func file_domestique_v1_domestique_proto_rawDescGZIP() []byte {
 	return file_domestique_v1_domestique_proto_rawDescData
 }
 
-var file_domestique_v1_domestique_proto_enumTypes = make([]protoimpl.EnumInfo, 19)
-var file_domestique_v1_domestique_proto_msgTypes = make([]protoimpl.MessageInfo, 119)
+var file_domestique_v1_domestique_proto_enumTypes = make([]protoimpl.EnumInfo, 21)
+var file_domestique_v1_domestique_proto_msgTypes = make([]protoimpl.MessageInfo, 129)
 var file_domestique_v1_domestique_proto_goTypes = []any{
 	(ProtocolVersion)(0),          // 0: domestique.v1.ProtocolVersion
 	(ErrorCode)(0),                // 1: domestique.v1.ErrorCode
@@ -11029,299 +12052,325 @@ var file_domestique_v1_domestique_proto_goTypes = []any{
 	(SandboxPhase)(0),             // 16: domestique.v1.SandboxPhase
 	(SandboxAction)(0),            // 17: domestique.v1.SandboxAction
 	(McpTransport)(0),             // 18: domestique.v1.McpTransport
-	(*ClientFrame)(nil),           // 19: domestique.v1.ClientFrame
-	(*ServerFrame)(nil),           // 20: domestique.v1.ServerFrame
-	(*Hello)(nil),                 // 21: domestique.v1.Hello
-	(*Welcome)(nil),               // 22: domestique.v1.Welcome
-	(*Goodbye)(nil),               // 23: domestique.v1.Goodbye
-	(*Ping)(nil),                  // 24: domestique.v1.Ping
-	(*Pong)(nil),                  // 25: domestique.v1.Pong
-	(*Gap)(nil),                   // 26: domestique.v1.Gap
-	(*Request)(nil),               // 27: domestique.v1.Request
-	(*Response)(nil),              // 28: domestique.v1.Response
-	(*Empty)(nil),                 // 29: domestique.v1.Empty
-	(*Error)(nil),                 // 30: domestique.v1.Error
-	(*GetServerInfo)(nil),         // 31: domestique.v1.GetServerInfo
-	(*ServerInfo)(nil),            // 32: domestique.v1.ServerInfo
-	(*Subscribe)(nil),             // 33: domestique.v1.Subscribe
-	(*ProcessTarget)(nil),         // 34: domestique.v1.ProcessTarget
-	(*ProcessStarted)(nil),        // 35: domestique.v1.ProcessStarted
-	(*ProcessOutput)(nil),         // 36: domestique.v1.ProcessOutput
-	(*ProcessExited)(nil),         // 37: domestique.v1.ProcessExited
-	(*ProcessInput)(nil),          // 38: domestique.v1.ProcessInput
-	(*ResizeProcess)(nil),         // 39: domestique.v1.ResizeProcess
-	(*SignalProcess)(nil),         // 40: domestique.v1.SignalProcess
-	(*ServerTarget)(nil),          // 41: domestique.v1.ServerTarget
-	(*SessionTarget)(nil),         // 42: domestique.v1.SessionTarget
-	(*SubscribeResult)(nil),       // 43: domestique.v1.SubscribeResult
-	(*Unsubscribe)(nil),           // 44: domestique.v1.Unsubscribe
-	(*Event)(nil),                 // 45: domestique.v1.Event
-	(*ServerSnapshot)(nil),        // 46: domestique.v1.ServerSnapshot
-	(*AppendText)(nil),            // 47: domestique.v1.AppendText
-	(*TurnStarted)(nil),           // 48: domestique.v1.TurnStarted
-	(*TurnEnded)(nil),             // 49: domestique.v1.TurnEnded
-	(*StatusLine)(nil),            // 50: domestique.v1.StatusLine
-	(*AgentExited)(nil),           // 51: domestique.v1.AgentExited
-	(*AutoTurnStarted)(nil),       // 52: domestique.v1.AutoTurnStarted
-	(*ReplayDone)(nil),            // 53: domestique.v1.ReplayDone
-	(*Repository)(nil),            // 54: domestique.v1.Repository
-	(*RepositoryList)(nil),        // 55: domestique.v1.RepositoryList
-	(*ListRepositories)(nil),      // 56: domestique.v1.ListRepositories
-	(*AddRepository)(nil),         // 57: domestique.v1.AddRepository
-	(*RemoveRepository)(nil),      // 58: domestique.v1.RemoveRepository
-	(*Workspace)(nil),             // 59: domestique.v1.Workspace
-	(*WorkspaceList)(nil),         // 60: domestique.v1.WorkspaceList
-	(*ListWorkspaces)(nil),        // 61: domestique.v1.ListWorkspaces
-	(*CreateWorkspace)(nil),       // 62: domestique.v1.CreateWorkspace
-	(*ArchiveWorkspace)(nil),      // 63: domestique.v1.ArchiveWorkspace
-	(*DeleteWorkspace)(nil),       // 64: domestique.v1.DeleteWorkspace
-	(*ImportWorkspace)(nil),       // 65: domestique.v1.ImportWorkspace
-	(*ImportSession)(nil),         // 66: domestique.v1.ImportSession
-	(*Session)(nil),               // 67: domestique.v1.Session
-	(*OpenSession)(nil),           // 68: domestique.v1.OpenSession
-	(*CloseSession)(nil),          // 69: domestique.v1.CloseSession
-	(*ReopenSession)(nil),         // 70: domestique.v1.ReopenSession
-	(*Attachment)(nil),            // 71: domestique.v1.Attachment
-	(*SendMessage)(nil),           // 72: domestique.v1.SendMessage
-	(*Interrupt)(nil),             // 73: domestique.v1.Interrupt
-	(*RespondApproval)(nil),       // 74: domestique.v1.RespondApproval
-	(*AnswerQuestion)(nil),        // 75: domestique.v1.AnswerQuestion
-	(*UpdateSession)(nil),         // 76: domestique.v1.UpdateSession
-	(*ListModels)(nil),            // 77: domestique.v1.ListModels
-	(*ModelOption)(nil),           // 78: domestique.v1.ModelOption
-	(*ModelList)(nil),             // 79: domestique.v1.ModelList
-	(*GetTranscript)(nil),         // 80: domestique.v1.GetTranscript
-	(*TranscriptPage)(nil),        // 81: domestique.v1.TranscriptPage
-	(*TranscriptEntry)(nil),       // 82: domestique.v1.TranscriptEntry
-	(*TranscriptItem)(nil),        // 83: domestique.v1.TranscriptItem
-	(*ToolCall)(nil),              // 84: domestique.v1.ToolCall
-	(*FileChange)(nil),            // 85: domestique.v1.FileChange
-	(*ApprovalRequest)(nil),       // 86: domestique.v1.ApprovalRequest
-	(*AgentQuestion)(nil),         // 87: domestique.v1.AgentQuestion
-	(*QuestionOption)(nil),        // 88: domestique.v1.QuestionOption
-	(*TurnSummary)(nil),           // 89: domestique.v1.TurnSummary
-	(*AgentTask)(nil),             // 90: domestique.v1.AgentTask
-	(*AgentTaskStep)(nil),         // 91: domestique.v1.AgentTaskStep
-	(*RateLimit)(nil),             // 92: domestique.v1.RateLimit
-	(*RateLimitWindow)(nil),       // 93: domestique.v1.RateLimitWindow
-	(*GetDiff)(nil),               // 94: domestique.v1.GetDiff
-	(*Diff)(nil),                  // 95: domestique.v1.Diff
-	(*FileDiff)(nil),              // 96: domestique.v1.FileDiff
-	(*ListFiles)(nil),             // 97: domestique.v1.ListFiles
-	(*FileList)(nil),              // 98: domestique.v1.FileList
-	(*ReadFile)(nil),              // 99: domestique.v1.ReadFile
-	(*FileContent)(nil),           // 100: domestique.v1.FileContent
-	(*CreateToken)(nil),           // 101: domestique.v1.CreateToken
-	(*CreatedToken)(nil),          // 102: domestique.v1.CreatedToken
-	(*ListTokens)(nil),            // 103: domestique.v1.ListTokens
-	(*TokenList)(nil),             // 104: domestique.v1.TokenList
-	(*TokenInfo)(nil),             // 105: domestique.v1.TokenInfo
-	(*RevokeToken)(nil),           // 106: domestique.v1.RevokeToken
-	(*SandboxProvider)(nil),       // 107: domestique.v1.SandboxProvider
-	(*SandboxDefaults)(nil),       // 108: domestique.v1.SandboxDefaults
-	(*SandboxAccount)(nil),        // 109: domestique.v1.SandboxAccount
-	(*SandboxMachineType)(nil),    // 110: domestique.v1.SandboxMachineType
-	(*SandboxProviderList)(nil),   // 111: domestique.v1.SandboxProviderList
-	(*ListSandboxProviders)(nil),  // 112: domestique.v1.ListSandboxProviders
-	(*SaveSandboxProvider)(nil),   // 113: domestique.v1.SaveSandboxProvider
-	(*RemoveSandboxProvider)(nil), // 114: domestique.v1.RemoveSandboxProvider
-	(*Sandbox)(nil),               // 115: domestique.v1.Sandbox
-	(*SandboxList)(nil),           // 116: domestique.v1.SandboxList
-	(*ListSandboxes)(nil),         // 117: domestique.v1.ListSandboxes
-	(*GetSandbox)(nil),            // 118: domestique.v1.GetSandbox
-	(*CreateSandbox)(nil),         // 119: domestique.v1.CreateSandbox
-	(*ChangeSandbox)(nil),         // 120: domestique.v1.ChangeSandbox
-	(*OpenSandboxAccess)(nil),     // 121: domestique.v1.OpenSandboxAccess
-	(*DesktopAccess)(nil),         // 122: domestique.v1.DesktopAccess
-	(*PortAccess)(nil),            // 123: domestique.v1.PortAccess
-	(*SandboxAccess)(nil),         // 124: domestique.v1.SandboxAccess
-	(*McpServer)(nil),             // 125: domestique.v1.McpServer
-	(*McpServerList)(nil),         // 126: domestique.v1.McpServerList
-	(*ListMcpServers)(nil),        // 127: domestique.v1.ListMcpServers
-	(*SaveMcpServer)(nil),         // 128: domestique.v1.SaveMcpServer
-	(*RemoveMcpServer)(nil),       // 129: domestique.v1.RemoveMcpServer
-	(*ResolveMcpConfig)(nil),      // 130: domestique.v1.ResolveMcpConfig
-	(*McpConfig)(nil),             // 131: domestique.v1.McpConfig
-	nil,                           // 132: domestique.v1.ProcessTarget.EnvEntry
-	nil,                           // 133: domestique.v1.AnswerQuestion.AnswersEntry
-	nil,                           // 134: domestique.v1.ApprovalRequest.AnswersEntry
-	nil,                           // 135: domestique.v1.CreateSandbox.LabelsEntry
-	nil,                           // 136: domestique.v1.SaveMcpServer.SetEnvEntry
-	nil,                           // 137: domestique.v1.SaveMcpServer.SetHeadersEntry
+	(TodoStatus)(0),               // 19: domestique.v1.TodoStatus
+	(ArtifactFormat)(0),           // 20: domestique.v1.ArtifactFormat
+	(*ClientFrame)(nil),           // 21: domestique.v1.ClientFrame
+	(*ServerFrame)(nil),           // 22: domestique.v1.ServerFrame
+	(*Hello)(nil),                 // 23: domestique.v1.Hello
+	(*Welcome)(nil),               // 24: domestique.v1.Welcome
+	(*Goodbye)(nil),               // 25: domestique.v1.Goodbye
+	(*Ping)(nil),                  // 26: domestique.v1.Ping
+	(*Pong)(nil),                  // 27: domestique.v1.Pong
+	(*Gap)(nil),                   // 28: domestique.v1.Gap
+	(*Request)(nil),               // 29: domestique.v1.Request
+	(*Response)(nil),              // 30: domestique.v1.Response
+	(*Empty)(nil),                 // 31: domestique.v1.Empty
+	(*Error)(nil),                 // 32: domestique.v1.Error
+	(*GetServerInfo)(nil),         // 33: domestique.v1.GetServerInfo
+	(*ServerInfo)(nil),            // 34: domestique.v1.ServerInfo
+	(*Subscribe)(nil),             // 35: domestique.v1.Subscribe
+	(*ProcessTarget)(nil),         // 36: domestique.v1.ProcessTarget
+	(*ProcessStarted)(nil),        // 37: domestique.v1.ProcessStarted
+	(*ProcessOutput)(nil),         // 38: domestique.v1.ProcessOutput
+	(*ProcessExited)(nil),         // 39: domestique.v1.ProcessExited
+	(*ProcessInput)(nil),          // 40: domestique.v1.ProcessInput
+	(*ResizeProcess)(nil),         // 41: domestique.v1.ResizeProcess
+	(*SignalProcess)(nil),         // 42: domestique.v1.SignalProcess
+	(*ServerTarget)(nil),          // 43: domestique.v1.ServerTarget
+	(*SessionTarget)(nil),         // 44: domestique.v1.SessionTarget
+	(*SubscribeResult)(nil),       // 45: domestique.v1.SubscribeResult
+	(*Unsubscribe)(nil),           // 46: domestique.v1.Unsubscribe
+	(*Event)(nil),                 // 47: domestique.v1.Event
+	(*ServerSnapshot)(nil),        // 48: domestique.v1.ServerSnapshot
+	(*AppendText)(nil),            // 49: domestique.v1.AppendText
+	(*TurnStarted)(nil),           // 50: domestique.v1.TurnStarted
+	(*TurnEnded)(nil),             // 51: domestique.v1.TurnEnded
+	(*StatusLine)(nil),            // 52: domestique.v1.StatusLine
+	(*AgentExited)(nil),           // 53: domestique.v1.AgentExited
+	(*AutoTurnStarted)(nil),       // 54: domestique.v1.AutoTurnStarted
+	(*ReplayDone)(nil),            // 55: domestique.v1.ReplayDone
+	(*Repository)(nil),            // 56: domestique.v1.Repository
+	(*RepositoryList)(nil),        // 57: domestique.v1.RepositoryList
+	(*ListRepositories)(nil),      // 58: domestique.v1.ListRepositories
+	(*AddRepository)(nil),         // 59: domestique.v1.AddRepository
+	(*RemoveRepository)(nil),      // 60: domestique.v1.RemoveRepository
+	(*Workspace)(nil),             // 61: domestique.v1.Workspace
+	(*WorkspaceList)(nil),         // 62: domestique.v1.WorkspaceList
+	(*ListWorkspaces)(nil),        // 63: domestique.v1.ListWorkspaces
+	(*CreateWorkspace)(nil),       // 64: domestique.v1.CreateWorkspace
+	(*ArchiveWorkspace)(nil),      // 65: domestique.v1.ArchiveWorkspace
+	(*DeleteWorkspace)(nil),       // 66: domestique.v1.DeleteWorkspace
+	(*ImportWorkspace)(nil),       // 67: domestique.v1.ImportWorkspace
+	(*ImportSession)(nil),         // 68: domestique.v1.ImportSession
+	(*Session)(nil),               // 69: domestique.v1.Session
+	(*OpenSession)(nil),           // 70: domestique.v1.OpenSession
+	(*CloseSession)(nil),          // 71: domestique.v1.CloseSession
+	(*ReopenSession)(nil),         // 72: domestique.v1.ReopenSession
+	(*Attachment)(nil),            // 73: domestique.v1.Attachment
+	(*SendMessage)(nil),           // 74: domestique.v1.SendMessage
+	(*Interrupt)(nil),             // 75: domestique.v1.Interrupt
+	(*RespondApproval)(nil),       // 76: domestique.v1.RespondApproval
+	(*AnswerQuestion)(nil),        // 77: domestique.v1.AnswerQuestion
+	(*UpdateSession)(nil),         // 78: domestique.v1.UpdateSession
+	(*ListModels)(nil),            // 79: domestique.v1.ListModels
+	(*ModelOption)(nil),           // 80: domestique.v1.ModelOption
+	(*ModelList)(nil),             // 81: domestique.v1.ModelList
+	(*GetTranscript)(nil),         // 82: domestique.v1.GetTranscript
+	(*TranscriptPage)(nil),        // 83: domestique.v1.TranscriptPage
+	(*TranscriptEntry)(nil),       // 84: domestique.v1.TranscriptEntry
+	(*TranscriptItem)(nil),        // 85: domestique.v1.TranscriptItem
+	(*ToolCall)(nil),              // 86: domestique.v1.ToolCall
+	(*FileChange)(nil),            // 87: domestique.v1.FileChange
+	(*ApprovalRequest)(nil),       // 88: domestique.v1.ApprovalRequest
+	(*AgentQuestion)(nil),         // 89: domestique.v1.AgentQuestion
+	(*QuestionOption)(nil),        // 90: domestique.v1.QuestionOption
+	(*TurnSummary)(nil),           // 91: domestique.v1.TurnSummary
+	(*AgentTask)(nil),             // 92: domestique.v1.AgentTask
+	(*AgentTaskStep)(nil),         // 93: domestique.v1.AgentTaskStep
+	(*RateLimit)(nil),             // 94: domestique.v1.RateLimit
+	(*RateLimitWindow)(nil),       // 95: domestique.v1.RateLimitWindow
+	(*GetDiff)(nil),               // 96: domestique.v1.GetDiff
+	(*Diff)(nil),                  // 97: domestique.v1.Diff
+	(*FileDiff)(nil),              // 98: domestique.v1.FileDiff
+	(*ListFiles)(nil),             // 99: domestique.v1.ListFiles
+	(*FileList)(nil),              // 100: domestique.v1.FileList
+	(*ReadFile)(nil),              // 101: domestique.v1.ReadFile
+	(*FileContent)(nil),           // 102: domestique.v1.FileContent
+	(*CreateToken)(nil),           // 103: domestique.v1.CreateToken
+	(*CreatedToken)(nil),          // 104: domestique.v1.CreatedToken
+	(*ListTokens)(nil),            // 105: domestique.v1.ListTokens
+	(*TokenList)(nil),             // 106: domestique.v1.TokenList
+	(*TokenInfo)(nil),             // 107: domestique.v1.TokenInfo
+	(*RevokeToken)(nil),           // 108: domestique.v1.RevokeToken
+	(*SandboxProvider)(nil),       // 109: domestique.v1.SandboxProvider
+	(*SandboxDefaults)(nil),       // 110: domestique.v1.SandboxDefaults
+	(*SandboxAccount)(nil),        // 111: domestique.v1.SandboxAccount
+	(*SandboxMachineType)(nil),    // 112: domestique.v1.SandboxMachineType
+	(*SandboxProviderList)(nil),   // 113: domestique.v1.SandboxProviderList
+	(*ListSandboxProviders)(nil),  // 114: domestique.v1.ListSandboxProviders
+	(*SaveSandboxProvider)(nil),   // 115: domestique.v1.SaveSandboxProvider
+	(*RemoveSandboxProvider)(nil), // 116: domestique.v1.RemoveSandboxProvider
+	(*Sandbox)(nil),               // 117: domestique.v1.Sandbox
+	(*SandboxList)(nil),           // 118: domestique.v1.SandboxList
+	(*ListSandboxes)(nil),         // 119: domestique.v1.ListSandboxes
+	(*GetSandbox)(nil),            // 120: domestique.v1.GetSandbox
+	(*CreateSandbox)(nil),         // 121: domestique.v1.CreateSandbox
+	(*ChangeSandbox)(nil),         // 122: domestique.v1.ChangeSandbox
+	(*OpenSandboxAccess)(nil),     // 123: domestique.v1.OpenSandboxAccess
+	(*DesktopAccess)(nil),         // 124: domestique.v1.DesktopAccess
+	(*PortAccess)(nil),            // 125: domestique.v1.PortAccess
+	(*SandboxAccess)(nil),         // 126: domestique.v1.SandboxAccess
+	(*McpServer)(nil),             // 127: domestique.v1.McpServer
+	(*McpServerList)(nil),         // 128: domestique.v1.McpServerList
+	(*ListMcpServers)(nil),        // 129: domestique.v1.ListMcpServers
+	(*SaveMcpServer)(nil),         // 130: domestique.v1.SaveMcpServer
+	(*RemoveMcpServer)(nil),       // 131: domestique.v1.RemoveMcpServer
+	(*ResolveMcpConfig)(nil),      // 132: domestique.v1.ResolveMcpConfig
+	(*McpConfig)(nil),             // 133: domestique.v1.McpConfig
+	(*CallAgentTool)(nil),         // 134: domestique.v1.CallAgentTool
+	(*AgentToolResult)(nil),       // 135: domestique.v1.AgentToolResult
+	(*ClientAction)(nil),          // 136: domestique.v1.ClientAction
+	(*CompleteClientAction)(nil),  // 137: domestique.v1.CompleteClientAction
+	(*Todo)(nil),                  // 138: domestique.v1.Todo
+	(*SaveTodos)(nil),             // 139: domestique.v1.SaveTodos
+	(*Artifact)(nil),              // 140: domestique.v1.Artifact
+	(*GetArtifact)(nil),           // 141: domestique.v1.GetArtifact
+	(*ArtifactContent)(nil),       // 142: domestique.v1.ArtifactContent
+	(*RemoveArtifact)(nil),        // 143: domestique.v1.RemoveArtifact
+	nil,                           // 144: domestique.v1.ProcessTarget.EnvEntry
+	nil,                           // 145: domestique.v1.AnswerQuestion.AnswersEntry
+	nil,                           // 146: domestique.v1.ApprovalRequest.AnswersEntry
+	nil,                           // 147: domestique.v1.CreateSandbox.LabelsEntry
+	nil,                           // 148: domestique.v1.SaveMcpServer.SetEnvEntry
+	nil,                           // 149: domestique.v1.SaveMcpServer.SetHeadersEntry
 }
 var file_domestique_v1_domestique_proto_depIdxs = []int32{
-	21,  // 0: domestique.v1.ClientFrame.hello:type_name -> domestique.v1.Hello
-	27,  // 1: domestique.v1.ClientFrame.request:type_name -> domestique.v1.Request
-	24,  // 2: domestique.v1.ClientFrame.ping:type_name -> domestique.v1.Ping
-	22,  // 3: domestique.v1.ServerFrame.welcome:type_name -> domestique.v1.Welcome
-	28,  // 4: domestique.v1.ServerFrame.response:type_name -> domestique.v1.Response
-	45,  // 5: domestique.v1.ServerFrame.event:type_name -> domestique.v1.Event
-	26,  // 6: domestique.v1.ServerFrame.gap:type_name -> domestique.v1.Gap
-	25,  // 7: domestique.v1.ServerFrame.pong:type_name -> domestique.v1.Pong
-	23,  // 8: domestique.v1.ServerFrame.goodbye:type_name -> domestique.v1.Goodbye
+	23,  // 0: domestique.v1.ClientFrame.hello:type_name -> domestique.v1.Hello
+	29,  // 1: domestique.v1.ClientFrame.request:type_name -> domestique.v1.Request
+	26,  // 2: domestique.v1.ClientFrame.ping:type_name -> domestique.v1.Ping
+	24,  // 3: domestique.v1.ServerFrame.welcome:type_name -> domestique.v1.Welcome
+	30,  // 4: domestique.v1.ServerFrame.response:type_name -> domestique.v1.Response
+	47,  // 5: domestique.v1.ServerFrame.event:type_name -> domestique.v1.Event
+	28,  // 6: domestique.v1.ServerFrame.gap:type_name -> domestique.v1.Gap
+	27,  // 7: domestique.v1.ServerFrame.pong:type_name -> domestique.v1.Pong
+	25,  // 8: domestique.v1.ServerFrame.goodbye:type_name -> domestique.v1.Goodbye
 	0,   // 9: domestique.v1.Hello.protocol_version:type_name -> domestique.v1.ProtocolVersion
 	0,   // 10: domestique.v1.Welcome.protocol_version:type_name -> domestique.v1.ProtocolVersion
 	13,  // 11: domestique.v1.Welcome.scope:type_name -> domestique.v1.TokenScope
 	1,   // 12: domestique.v1.Goodbye.code:type_name -> domestique.v1.ErrorCode
-	31,  // 13: domestique.v1.Request.get_server_info:type_name -> domestique.v1.GetServerInfo
-	33,  // 14: domestique.v1.Request.subscribe:type_name -> domestique.v1.Subscribe
-	44,  // 15: domestique.v1.Request.unsubscribe:type_name -> domestique.v1.Unsubscribe
-	56,  // 16: domestique.v1.Request.list_repositories:type_name -> domestique.v1.ListRepositories
-	57,  // 17: domestique.v1.Request.add_repository:type_name -> domestique.v1.AddRepository
-	58,  // 18: domestique.v1.Request.remove_repository:type_name -> domestique.v1.RemoveRepository
-	61,  // 19: domestique.v1.Request.list_workspaces:type_name -> domestique.v1.ListWorkspaces
-	62,  // 20: domestique.v1.Request.create_workspace:type_name -> domestique.v1.CreateWorkspace
-	63,  // 21: domestique.v1.Request.archive_workspace:type_name -> domestique.v1.ArchiveWorkspace
-	64,  // 22: domestique.v1.Request.delete_workspace:type_name -> domestique.v1.DeleteWorkspace
-	65,  // 23: domestique.v1.Request.import_workspace:type_name -> domestique.v1.ImportWorkspace
-	68,  // 24: domestique.v1.Request.open_session:type_name -> domestique.v1.OpenSession
-	69,  // 25: domestique.v1.Request.close_session:type_name -> domestique.v1.CloseSession
-	72,  // 26: domestique.v1.Request.send_message:type_name -> domestique.v1.SendMessage
-	73,  // 27: domestique.v1.Request.interrupt:type_name -> domestique.v1.Interrupt
-	74,  // 28: domestique.v1.Request.respond_approval:type_name -> domestique.v1.RespondApproval
-	75,  // 29: domestique.v1.Request.answer_question:type_name -> domestique.v1.AnswerQuestion
-	76,  // 30: domestique.v1.Request.update_session:type_name -> domestique.v1.UpdateSession
-	77,  // 31: domestique.v1.Request.list_models:type_name -> domestique.v1.ListModels
-	80,  // 32: domestique.v1.Request.get_transcript:type_name -> domestique.v1.GetTranscript
-	70,  // 33: domestique.v1.Request.reopen_session:type_name -> domestique.v1.ReopenSession
-	94,  // 34: domestique.v1.Request.get_diff:type_name -> domestique.v1.GetDiff
-	97,  // 35: domestique.v1.Request.list_files:type_name -> domestique.v1.ListFiles
-	99,  // 36: domestique.v1.Request.read_file:type_name -> domestique.v1.ReadFile
-	112, // 37: domestique.v1.Request.list_sandbox_providers:type_name -> domestique.v1.ListSandboxProviders
-	113, // 38: domestique.v1.Request.save_sandbox_provider:type_name -> domestique.v1.SaveSandboxProvider
-	114, // 39: domestique.v1.Request.remove_sandbox_provider:type_name -> domestique.v1.RemoveSandboxProvider
-	117, // 40: domestique.v1.Request.list_sandboxes:type_name -> domestique.v1.ListSandboxes
-	118, // 41: domestique.v1.Request.get_sandbox:type_name -> domestique.v1.GetSandbox
-	119, // 42: domestique.v1.Request.create_sandbox:type_name -> domestique.v1.CreateSandbox
-	120, // 43: domestique.v1.Request.change_sandbox:type_name -> domestique.v1.ChangeSandbox
-	121, // 44: domestique.v1.Request.open_sandbox_access:type_name -> domestique.v1.OpenSandboxAccess
-	127, // 45: domestique.v1.Request.list_mcp_servers:type_name -> domestique.v1.ListMcpServers
-	128, // 46: domestique.v1.Request.save_mcp_server:type_name -> domestique.v1.SaveMcpServer
-	129, // 47: domestique.v1.Request.remove_mcp_server:type_name -> domestique.v1.RemoveMcpServer
-	130, // 48: domestique.v1.Request.resolve_mcp_config:type_name -> domestique.v1.ResolveMcpConfig
-	38,  // 49: domestique.v1.Request.process_input:type_name -> domestique.v1.ProcessInput
-	39,  // 50: domestique.v1.Request.resize_process:type_name -> domestique.v1.ResizeProcess
-	40,  // 51: domestique.v1.Request.signal_process:type_name -> domestique.v1.SignalProcess
-	101, // 52: domestique.v1.Request.create_token:type_name -> domestique.v1.CreateToken
-	103, // 53: domestique.v1.Request.list_tokens:type_name -> domestique.v1.ListTokens
-	106, // 54: domestique.v1.Request.revoke_token:type_name -> domestique.v1.RevokeToken
-	30,  // 55: domestique.v1.Response.error:type_name -> domestique.v1.Error
-	29,  // 56: domestique.v1.Response.empty:type_name -> domestique.v1.Empty
-	32,  // 57: domestique.v1.Response.server_info:type_name -> domestique.v1.ServerInfo
-	43,  // 58: domestique.v1.Response.subscribe:type_name -> domestique.v1.SubscribeResult
-	55,  // 59: domestique.v1.Response.repositories:type_name -> domestique.v1.RepositoryList
-	54,  // 60: domestique.v1.Response.repository:type_name -> domestique.v1.Repository
-	60,  // 61: domestique.v1.Response.workspaces:type_name -> domestique.v1.WorkspaceList
-	59,  // 62: domestique.v1.Response.workspace:type_name -> domestique.v1.Workspace
-	67,  // 63: domestique.v1.Response.session:type_name -> domestique.v1.Session
-	79,  // 64: domestique.v1.Response.models:type_name -> domestique.v1.ModelList
-	81,  // 65: domestique.v1.Response.transcript:type_name -> domestique.v1.TranscriptPage
-	95,  // 66: domestique.v1.Response.diff:type_name -> domestique.v1.Diff
-	98,  // 67: domestique.v1.Response.files:type_name -> domestique.v1.FileList
-	100, // 68: domestique.v1.Response.file:type_name -> domestique.v1.FileContent
-	102, // 69: domestique.v1.Response.created_token:type_name -> domestique.v1.CreatedToken
-	104, // 70: domestique.v1.Response.tokens:type_name -> domestique.v1.TokenList
-	111, // 71: domestique.v1.Response.sandbox_providers:type_name -> domestique.v1.SandboxProviderList
-	107, // 72: domestique.v1.Response.sandbox_provider:type_name -> domestique.v1.SandboxProvider
-	116, // 73: domestique.v1.Response.sandboxes:type_name -> domestique.v1.SandboxList
-	115, // 74: domestique.v1.Response.sandbox:type_name -> domestique.v1.Sandbox
-	124, // 75: domestique.v1.Response.sandbox_access:type_name -> domestique.v1.SandboxAccess
-	126, // 76: domestique.v1.Response.mcp_servers:type_name -> domestique.v1.McpServerList
-	125, // 77: domestique.v1.Response.mcp_server:type_name -> domestique.v1.McpServer
-	131, // 78: domestique.v1.Response.mcp_config:type_name -> domestique.v1.McpConfig
-	1,   // 79: domestique.v1.Error.code:type_name -> domestique.v1.ErrorCode
-	5,   // 80: domestique.v1.ServerInfo.providers:type_name -> domestique.v1.Provider
-	107, // 81: domestique.v1.ServerInfo.sandbox_providers:type_name -> domestique.v1.SandboxProvider
-	41,  // 82: domestique.v1.Subscribe.server:type_name -> domestique.v1.ServerTarget
-	42,  // 83: domestique.v1.Subscribe.session:type_name -> domestique.v1.SessionTarget
-	34,  // 84: domestique.v1.Subscribe.process:type_name -> domestique.v1.ProcessTarget
-	132, // 85: domestique.v1.ProcessTarget.env:type_name -> domestique.v1.ProcessTarget.EnvEntry
-	2,   // 86: domestique.v1.ProcessOutput.stream:type_name -> domestique.v1.OutputStream
-	46,  // 87: domestique.v1.Event.server_snapshot:type_name -> domestique.v1.ServerSnapshot
-	54,  // 88: domestique.v1.Event.repository_upserted:type_name -> domestique.v1.Repository
-	59,  // 89: domestique.v1.Event.workspace_upserted:type_name -> domestique.v1.Workspace
-	67,  // 90: domestique.v1.Event.session_upserted:type_name -> domestique.v1.Session
-	83,  // 91: domestique.v1.Event.item_upserted:type_name -> domestique.v1.TranscriptItem
-	47,  // 92: domestique.v1.Event.append_text:type_name -> domestique.v1.AppendText
-	48,  // 93: domestique.v1.Event.turn_started:type_name -> domestique.v1.TurnStarted
-	49,  // 94: domestique.v1.Event.turn_ended:type_name -> domestique.v1.TurnEnded
-	50,  // 95: domestique.v1.Event.status:type_name -> domestique.v1.StatusLine
-	90,  // 96: domestique.v1.Event.task:type_name -> domestique.v1.AgentTask
-	92,  // 97: domestique.v1.Event.rate_limit:type_name -> domestique.v1.RateLimit
-	51,  // 98: domestique.v1.Event.exited:type_name -> domestique.v1.AgentExited
-	52,  // 99: domestique.v1.Event.auto_turn_started:type_name -> domestique.v1.AutoTurnStarted
-	79,  // 100: domestique.v1.Event.models:type_name -> domestique.v1.ModelList
-	53,  // 101: domestique.v1.Event.replay_done:type_name -> domestique.v1.ReplayDone
-	35,  // 102: domestique.v1.Event.process_started:type_name -> domestique.v1.ProcessStarted
-	36,  // 103: domestique.v1.Event.process_output:type_name -> domestique.v1.ProcessOutput
-	37,  // 104: domestique.v1.Event.process_exited:type_name -> domestique.v1.ProcessExited
-	54,  // 105: domestique.v1.ServerSnapshot.repositories:type_name -> domestique.v1.Repository
-	59,  // 106: domestique.v1.ServerSnapshot.workspaces:type_name -> domestique.v1.Workspace
-	67,  // 107: domestique.v1.ServerSnapshot.sessions:type_name -> domestique.v1.Session
-	89,  // 108: domestique.v1.TurnEnded.summary:type_name -> domestique.v1.TurnSummary
-	3,   // 109: domestique.v1.Repository.ship_mode:type_name -> domestique.v1.ShipMode
-	54,  // 110: domestique.v1.RepositoryList.repositories:type_name -> domestique.v1.Repository
-	4,   // 111: domestique.v1.Workspace.state:type_name -> domestique.v1.WorkspaceState
-	59,  // 112: domestique.v1.WorkspaceList.workspaces:type_name -> domestique.v1.Workspace
-	68,  // 113: domestique.v1.CreateWorkspace.session:type_name -> domestique.v1.OpenSession
-	59,  // 114: domestique.v1.ImportWorkspace.workspace:type_name -> domestique.v1.Workspace
-	66,  // 115: domestique.v1.ImportWorkspace.sessions:type_name -> domestique.v1.ImportSession
-	67,  // 116: domestique.v1.ImportSession.session:type_name -> domestique.v1.Session
-	83,  // 117: domestique.v1.ImportSession.items:type_name -> domestique.v1.TranscriptItem
-	5,   // 118: domestique.v1.Session.provider:type_name -> domestique.v1.Provider
-	6,   // 119: domestique.v1.Session.permission_mode:type_name -> domestique.v1.PermissionMode
-	7,   // 120: domestique.v1.Session.activity:type_name -> domestique.v1.SessionActivity
-	5,   // 121: domestique.v1.OpenSession.provider:type_name -> domestique.v1.Provider
-	6,   // 122: domestique.v1.OpenSession.permission_mode:type_name -> domestique.v1.PermissionMode
-	71,  // 123: domestique.v1.SendMessage.attachments:type_name -> domestique.v1.Attachment
-	8,   // 124: domestique.v1.RespondApproval.decision:type_name -> domestique.v1.Decision
-	133, // 125: domestique.v1.AnswerQuestion.answers:type_name -> domestique.v1.AnswerQuestion.AnswersEntry
-	6,   // 126: domestique.v1.UpdateSession.permission_mode:type_name -> domestique.v1.PermissionMode
-	5,   // 127: domestique.v1.ListModels.provider:type_name -> domestique.v1.Provider
-	78,  // 128: domestique.v1.ModelList.models:type_name -> domestique.v1.ModelOption
-	82,  // 129: domestique.v1.TranscriptPage.entries:type_name -> domestique.v1.TranscriptEntry
-	83,  // 130: domestique.v1.TranscriptEntry.item:type_name -> domestique.v1.TranscriptItem
-	84,  // 131: domestique.v1.TranscriptItem.tool:type_name -> domestique.v1.ToolCall
-	86,  // 132: domestique.v1.TranscriptItem.approval:type_name -> domestique.v1.ApprovalRequest
-	89,  // 133: domestique.v1.TranscriptItem.turn_summary:type_name -> domestique.v1.TurnSummary
-	9,   // 134: domestique.v1.ToolCall.status:type_name -> domestique.v1.ToolStatus
-	85,  // 135: domestique.v1.ToolCall.file_changes:type_name -> domestique.v1.FileChange
-	10,  // 136: domestique.v1.ApprovalRequest.resolution:type_name -> domestique.v1.ApprovalResolution
-	87,  // 137: domestique.v1.ApprovalRequest.questions:type_name -> domestique.v1.AgentQuestion
-	134, // 138: domestique.v1.ApprovalRequest.answers:type_name -> domestique.v1.ApprovalRequest.AnswersEntry
-	88,  // 139: domestique.v1.AgentQuestion.options:type_name -> domestique.v1.QuestionOption
-	11,  // 140: domestique.v1.AgentTask.status:type_name -> domestique.v1.AgentTaskStatus
-	91,  // 141: domestique.v1.AgentTask.steps:type_name -> domestique.v1.AgentTaskStep
-	93,  // 142: domestique.v1.RateLimit.windows:type_name -> domestique.v1.RateLimitWindow
-	96,  // 143: domestique.v1.Diff.files:type_name -> domestique.v1.FileDiff
-	12,  // 144: domestique.v1.FileDiff.status:type_name -> domestique.v1.FileDiffStatus
-	13,  // 145: domestique.v1.CreateToken.scope:type_name -> domestique.v1.TokenScope
-	105, // 146: domestique.v1.CreatedToken.info:type_name -> domestique.v1.TokenInfo
-	105, // 147: domestique.v1.TokenList.tokens:type_name -> domestique.v1.TokenInfo
-	13,  // 148: domestique.v1.TokenInfo.scope:type_name -> domestique.v1.TokenScope
-	14,  // 149: domestique.v1.SandboxProvider.kind:type_name -> domestique.v1.SandboxKind
-	108, // 150: domestique.v1.SandboxProvider.defaults:type_name -> domestique.v1.SandboxDefaults
-	15,  // 151: domestique.v1.SandboxProvider.credential_source:type_name -> domestique.v1.SandboxCredentialSource
-	109, // 152: domestique.v1.SandboxProvider.account:type_name -> domestique.v1.SandboxAccount
-	110, // 153: domestique.v1.SandboxAccount.machine_types:type_name -> domestique.v1.SandboxMachineType
-	107, // 154: domestique.v1.SandboxProviderList.providers:type_name -> domestique.v1.SandboxProvider
-	107, // 155: domestique.v1.SaveSandboxProvider.provider:type_name -> domestique.v1.SandboxProvider
-	16,  // 156: domestique.v1.Sandbox.phase:type_name -> domestique.v1.SandboxPhase
-	115, // 157: domestique.v1.SandboxList.sandboxes:type_name -> domestique.v1.Sandbox
-	135, // 158: domestique.v1.CreateSandbox.labels:type_name -> domestique.v1.CreateSandbox.LabelsEntry
-	17,  // 159: domestique.v1.ChangeSandbox.action:type_name -> domestique.v1.SandboxAction
-	122, // 160: domestique.v1.OpenSandboxAccess.desktop:type_name -> domestique.v1.DesktopAccess
-	123, // 161: domestique.v1.OpenSandboxAccess.port:type_name -> domestique.v1.PortAccess
-	18,  // 162: domestique.v1.McpServer.transport:type_name -> domestique.v1.McpTransport
-	125, // 163: domestique.v1.McpServerList.servers:type_name -> domestique.v1.McpServer
-	125, // 164: domestique.v1.SaveMcpServer.server:type_name -> domestique.v1.McpServer
-	136, // 165: domestique.v1.SaveMcpServer.set_env:type_name -> domestique.v1.SaveMcpServer.SetEnvEntry
-	137, // 166: domestique.v1.SaveMcpServer.set_headers:type_name -> domestique.v1.SaveMcpServer.SetHeadersEntry
-	167, // [167:167] is the sub-list for method output_type
-	167, // [167:167] is the sub-list for method input_type
-	167, // [167:167] is the sub-list for extension type_name
-	167, // [167:167] is the sub-list for extension extendee
-	0,   // [0:167] is the sub-list for field type_name
+	33,  // 13: domestique.v1.Request.get_server_info:type_name -> domestique.v1.GetServerInfo
+	35,  // 14: domestique.v1.Request.subscribe:type_name -> domestique.v1.Subscribe
+	46,  // 15: domestique.v1.Request.unsubscribe:type_name -> domestique.v1.Unsubscribe
+	58,  // 16: domestique.v1.Request.list_repositories:type_name -> domestique.v1.ListRepositories
+	59,  // 17: domestique.v1.Request.add_repository:type_name -> domestique.v1.AddRepository
+	60,  // 18: domestique.v1.Request.remove_repository:type_name -> domestique.v1.RemoveRepository
+	63,  // 19: domestique.v1.Request.list_workspaces:type_name -> domestique.v1.ListWorkspaces
+	64,  // 20: domestique.v1.Request.create_workspace:type_name -> domestique.v1.CreateWorkspace
+	65,  // 21: domestique.v1.Request.archive_workspace:type_name -> domestique.v1.ArchiveWorkspace
+	66,  // 22: domestique.v1.Request.delete_workspace:type_name -> domestique.v1.DeleteWorkspace
+	67,  // 23: domestique.v1.Request.import_workspace:type_name -> domestique.v1.ImportWorkspace
+	70,  // 24: domestique.v1.Request.open_session:type_name -> domestique.v1.OpenSession
+	71,  // 25: domestique.v1.Request.close_session:type_name -> domestique.v1.CloseSession
+	74,  // 26: domestique.v1.Request.send_message:type_name -> domestique.v1.SendMessage
+	75,  // 27: domestique.v1.Request.interrupt:type_name -> domestique.v1.Interrupt
+	76,  // 28: domestique.v1.Request.respond_approval:type_name -> domestique.v1.RespondApproval
+	77,  // 29: domestique.v1.Request.answer_question:type_name -> domestique.v1.AnswerQuestion
+	78,  // 30: domestique.v1.Request.update_session:type_name -> domestique.v1.UpdateSession
+	79,  // 31: domestique.v1.Request.list_models:type_name -> domestique.v1.ListModels
+	82,  // 32: domestique.v1.Request.get_transcript:type_name -> domestique.v1.GetTranscript
+	72,  // 33: domestique.v1.Request.reopen_session:type_name -> domestique.v1.ReopenSession
+	96,  // 34: domestique.v1.Request.get_diff:type_name -> domestique.v1.GetDiff
+	99,  // 35: domestique.v1.Request.list_files:type_name -> domestique.v1.ListFiles
+	101, // 36: domestique.v1.Request.read_file:type_name -> domestique.v1.ReadFile
+	114, // 37: domestique.v1.Request.list_sandbox_providers:type_name -> domestique.v1.ListSandboxProviders
+	115, // 38: domestique.v1.Request.save_sandbox_provider:type_name -> domestique.v1.SaveSandboxProvider
+	116, // 39: domestique.v1.Request.remove_sandbox_provider:type_name -> domestique.v1.RemoveSandboxProvider
+	119, // 40: domestique.v1.Request.list_sandboxes:type_name -> domestique.v1.ListSandboxes
+	120, // 41: domestique.v1.Request.get_sandbox:type_name -> domestique.v1.GetSandbox
+	121, // 42: domestique.v1.Request.create_sandbox:type_name -> domestique.v1.CreateSandbox
+	122, // 43: domestique.v1.Request.change_sandbox:type_name -> domestique.v1.ChangeSandbox
+	123, // 44: domestique.v1.Request.open_sandbox_access:type_name -> domestique.v1.OpenSandboxAccess
+	129, // 45: domestique.v1.Request.list_mcp_servers:type_name -> domestique.v1.ListMcpServers
+	130, // 46: domestique.v1.Request.save_mcp_server:type_name -> domestique.v1.SaveMcpServer
+	131, // 47: domestique.v1.Request.remove_mcp_server:type_name -> domestique.v1.RemoveMcpServer
+	132, // 48: domestique.v1.Request.resolve_mcp_config:type_name -> domestique.v1.ResolveMcpConfig
+	134, // 49: domestique.v1.Request.call_agent_tool:type_name -> domestique.v1.CallAgentTool
+	137, // 50: domestique.v1.Request.complete_client_action:type_name -> domestique.v1.CompleteClientAction
+	139, // 51: domestique.v1.Request.save_todos:type_name -> domestique.v1.SaveTodos
+	141, // 52: domestique.v1.Request.get_artifact:type_name -> domestique.v1.GetArtifact
+	143, // 53: domestique.v1.Request.remove_artifact:type_name -> domestique.v1.RemoveArtifact
+	40,  // 54: domestique.v1.Request.process_input:type_name -> domestique.v1.ProcessInput
+	41,  // 55: domestique.v1.Request.resize_process:type_name -> domestique.v1.ResizeProcess
+	42,  // 56: domestique.v1.Request.signal_process:type_name -> domestique.v1.SignalProcess
+	103, // 57: domestique.v1.Request.create_token:type_name -> domestique.v1.CreateToken
+	105, // 58: domestique.v1.Request.list_tokens:type_name -> domestique.v1.ListTokens
+	108, // 59: domestique.v1.Request.revoke_token:type_name -> domestique.v1.RevokeToken
+	32,  // 60: domestique.v1.Response.error:type_name -> domestique.v1.Error
+	31,  // 61: domestique.v1.Response.empty:type_name -> domestique.v1.Empty
+	34,  // 62: domestique.v1.Response.server_info:type_name -> domestique.v1.ServerInfo
+	45,  // 63: domestique.v1.Response.subscribe:type_name -> domestique.v1.SubscribeResult
+	57,  // 64: domestique.v1.Response.repositories:type_name -> domestique.v1.RepositoryList
+	56,  // 65: domestique.v1.Response.repository:type_name -> domestique.v1.Repository
+	62,  // 66: domestique.v1.Response.workspaces:type_name -> domestique.v1.WorkspaceList
+	61,  // 67: domestique.v1.Response.workspace:type_name -> domestique.v1.Workspace
+	69,  // 68: domestique.v1.Response.session:type_name -> domestique.v1.Session
+	81,  // 69: domestique.v1.Response.models:type_name -> domestique.v1.ModelList
+	83,  // 70: domestique.v1.Response.transcript:type_name -> domestique.v1.TranscriptPage
+	97,  // 71: domestique.v1.Response.diff:type_name -> domestique.v1.Diff
+	100, // 72: domestique.v1.Response.files:type_name -> domestique.v1.FileList
+	102, // 73: domestique.v1.Response.file:type_name -> domestique.v1.FileContent
+	104, // 74: domestique.v1.Response.created_token:type_name -> domestique.v1.CreatedToken
+	106, // 75: domestique.v1.Response.tokens:type_name -> domestique.v1.TokenList
+	113, // 76: domestique.v1.Response.sandbox_providers:type_name -> domestique.v1.SandboxProviderList
+	109, // 77: domestique.v1.Response.sandbox_provider:type_name -> domestique.v1.SandboxProvider
+	118, // 78: domestique.v1.Response.sandboxes:type_name -> domestique.v1.SandboxList
+	117, // 79: domestique.v1.Response.sandbox:type_name -> domestique.v1.Sandbox
+	126, // 80: domestique.v1.Response.sandbox_access:type_name -> domestique.v1.SandboxAccess
+	128, // 81: domestique.v1.Response.mcp_servers:type_name -> domestique.v1.McpServerList
+	127, // 82: domestique.v1.Response.mcp_server:type_name -> domestique.v1.McpServer
+	133, // 83: domestique.v1.Response.mcp_config:type_name -> domestique.v1.McpConfig
+	135, // 84: domestique.v1.Response.agent_tool_result:type_name -> domestique.v1.AgentToolResult
+	142, // 85: domestique.v1.Response.artifact:type_name -> domestique.v1.ArtifactContent
+	1,   // 86: domestique.v1.Error.code:type_name -> domestique.v1.ErrorCode
+	5,   // 87: domestique.v1.ServerInfo.providers:type_name -> domestique.v1.Provider
+	109, // 88: domestique.v1.ServerInfo.sandbox_providers:type_name -> domestique.v1.SandboxProvider
+	43,  // 89: domestique.v1.Subscribe.server:type_name -> domestique.v1.ServerTarget
+	44,  // 90: domestique.v1.Subscribe.session:type_name -> domestique.v1.SessionTarget
+	36,  // 91: domestique.v1.Subscribe.process:type_name -> domestique.v1.ProcessTarget
+	144, // 92: domestique.v1.ProcessTarget.env:type_name -> domestique.v1.ProcessTarget.EnvEntry
+	2,   // 93: domestique.v1.ProcessOutput.stream:type_name -> domestique.v1.OutputStream
+	48,  // 94: domestique.v1.Event.server_snapshot:type_name -> domestique.v1.ServerSnapshot
+	56,  // 95: domestique.v1.Event.repository_upserted:type_name -> domestique.v1.Repository
+	61,  // 96: domestique.v1.Event.workspace_upserted:type_name -> domestique.v1.Workspace
+	69,  // 97: domestique.v1.Event.session_upserted:type_name -> domestique.v1.Session
+	136, // 98: domestique.v1.Event.client_action:type_name -> domestique.v1.ClientAction
+	85,  // 99: domestique.v1.Event.item_upserted:type_name -> domestique.v1.TranscriptItem
+	49,  // 100: domestique.v1.Event.append_text:type_name -> domestique.v1.AppendText
+	50,  // 101: domestique.v1.Event.turn_started:type_name -> domestique.v1.TurnStarted
+	51,  // 102: domestique.v1.Event.turn_ended:type_name -> domestique.v1.TurnEnded
+	52,  // 103: domestique.v1.Event.status:type_name -> domestique.v1.StatusLine
+	92,  // 104: domestique.v1.Event.task:type_name -> domestique.v1.AgentTask
+	94,  // 105: domestique.v1.Event.rate_limit:type_name -> domestique.v1.RateLimit
+	53,  // 106: domestique.v1.Event.exited:type_name -> domestique.v1.AgentExited
+	54,  // 107: domestique.v1.Event.auto_turn_started:type_name -> domestique.v1.AutoTurnStarted
+	81,  // 108: domestique.v1.Event.models:type_name -> domestique.v1.ModelList
+	55,  // 109: domestique.v1.Event.replay_done:type_name -> domestique.v1.ReplayDone
+	37,  // 110: domestique.v1.Event.process_started:type_name -> domestique.v1.ProcessStarted
+	38,  // 111: domestique.v1.Event.process_output:type_name -> domestique.v1.ProcessOutput
+	39,  // 112: domestique.v1.Event.process_exited:type_name -> domestique.v1.ProcessExited
+	56,  // 113: domestique.v1.ServerSnapshot.repositories:type_name -> domestique.v1.Repository
+	61,  // 114: domestique.v1.ServerSnapshot.workspaces:type_name -> domestique.v1.Workspace
+	69,  // 115: domestique.v1.ServerSnapshot.sessions:type_name -> domestique.v1.Session
+	91,  // 116: domestique.v1.TurnEnded.summary:type_name -> domestique.v1.TurnSummary
+	3,   // 117: domestique.v1.Repository.ship_mode:type_name -> domestique.v1.ShipMode
+	56,  // 118: domestique.v1.RepositoryList.repositories:type_name -> domestique.v1.Repository
+	4,   // 119: domestique.v1.Workspace.state:type_name -> domestique.v1.WorkspaceState
+	138, // 120: domestique.v1.Workspace.todos:type_name -> domestique.v1.Todo
+	140, // 121: domestique.v1.Workspace.artifacts:type_name -> domestique.v1.Artifact
+	61,  // 122: domestique.v1.WorkspaceList.workspaces:type_name -> domestique.v1.Workspace
+	70,  // 123: domestique.v1.CreateWorkspace.session:type_name -> domestique.v1.OpenSession
+	61,  // 124: domestique.v1.ImportWorkspace.workspace:type_name -> domestique.v1.Workspace
+	68,  // 125: domestique.v1.ImportWorkspace.sessions:type_name -> domestique.v1.ImportSession
+	69,  // 126: domestique.v1.ImportSession.session:type_name -> domestique.v1.Session
+	85,  // 127: domestique.v1.ImportSession.items:type_name -> domestique.v1.TranscriptItem
+	5,   // 128: domestique.v1.Session.provider:type_name -> domestique.v1.Provider
+	6,   // 129: domestique.v1.Session.permission_mode:type_name -> domestique.v1.PermissionMode
+	7,   // 130: domestique.v1.Session.activity:type_name -> domestique.v1.SessionActivity
+	5,   // 131: domestique.v1.OpenSession.provider:type_name -> domestique.v1.Provider
+	6,   // 132: domestique.v1.OpenSession.permission_mode:type_name -> domestique.v1.PermissionMode
+	73,  // 133: domestique.v1.SendMessage.attachments:type_name -> domestique.v1.Attachment
+	8,   // 134: domestique.v1.RespondApproval.decision:type_name -> domestique.v1.Decision
+	145, // 135: domestique.v1.AnswerQuestion.answers:type_name -> domestique.v1.AnswerQuestion.AnswersEntry
+	6,   // 136: domestique.v1.UpdateSession.permission_mode:type_name -> domestique.v1.PermissionMode
+	5,   // 137: domestique.v1.ListModels.provider:type_name -> domestique.v1.Provider
+	80,  // 138: domestique.v1.ModelList.models:type_name -> domestique.v1.ModelOption
+	84,  // 139: domestique.v1.TranscriptPage.entries:type_name -> domestique.v1.TranscriptEntry
+	85,  // 140: domestique.v1.TranscriptEntry.item:type_name -> domestique.v1.TranscriptItem
+	86,  // 141: domestique.v1.TranscriptItem.tool:type_name -> domestique.v1.ToolCall
+	88,  // 142: domestique.v1.TranscriptItem.approval:type_name -> domestique.v1.ApprovalRequest
+	91,  // 143: domestique.v1.TranscriptItem.turn_summary:type_name -> domestique.v1.TurnSummary
+	9,   // 144: domestique.v1.ToolCall.status:type_name -> domestique.v1.ToolStatus
+	87,  // 145: domestique.v1.ToolCall.file_changes:type_name -> domestique.v1.FileChange
+	10,  // 146: domestique.v1.ApprovalRequest.resolution:type_name -> domestique.v1.ApprovalResolution
+	89,  // 147: domestique.v1.ApprovalRequest.questions:type_name -> domestique.v1.AgentQuestion
+	146, // 148: domestique.v1.ApprovalRequest.answers:type_name -> domestique.v1.ApprovalRequest.AnswersEntry
+	90,  // 149: domestique.v1.AgentQuestion.options:type_name -> domestique.v1.QuestionOption
+	11,  // 150: domestique.v1.AgentTask.status:type_name -> domestique.v1.AgentTaskStatus
+	93,  // 151: domestique.v1.AgentTask.steps:type_name -> domestique.v1.AgentTaskStep
+	95,  // 152: domestique.v1.RateLimit.windows:type_name -> domestique.v1.RateLimitWindow
+	98,  // 153: domestique.v1.Diff.files:type_name -> domestique.v1.FileDiff
+	12,  // 154: domestique.v1.FileDiff.status:type_name -> domestique.v1.FileDiffStatus
+	13,  // 155: domestique.v1.CreateToken.scope:type_name -> domestique.v1.TokenScope
+	107, // 156: domestique.v1.CreatedToken.info:type_name -> domestique.v1.TokenInfo
+	107, // 157: domestique.v1.TokenList.tokens:type_name -> domestique.v1.TokenInfo
+	13,  // 158: domestique.v1.TokenInfo.scope:type_name -> domestique.v1.TokenScope
+	14,  // 159: domestique.v1.SandboxProvider.kind:type_name -> domestique.v1.SandboxKind
+	110, // 160: domestique.v1.SandboxProvider.defaults:type_name -> domestique.v1.SandboxDefaults
+	15,  // 161: domestique.v1.SandboxProvider.credential_source:type_name -> domestique.v1.SandboxCredentialSource
+	111, // 162: domestique.v1.SandboxProvider.account:type_name -> domestique.v1.SandboxAccount
+	112, // 163: domestique.v1.SandboxAccount.machine_types:type_name -> domestique.v1.SandboxMachineType
+	109, // 164: domestique.v1.SandboxProviderList.providers:type_name -> domestique.v1.SandboxProvider
+	109, // 165: domestique.v1.SaveSandboxProvider.provider:type_name -> domestique.v1.SandboxProvider
+	16,  // 166: domestique.v1.Sandbox.phase:type_name -> domestique.v1.SandboxPhase
+	117, // 167: domestique.v1.SandboxList.sandboxes:type_name -> domestique.v1.Sandbox
+	147, // 168: domestique.v1.CreateSandbox.labels:type_name -> domestique.v1.CreateSandbox.LabelsEntry
+	17,  // 169: domestique.v1.ChangeSandbox.action:type_name -> domestique.v1.SandboxAction
+	124, // 170: domestique.v1.OpenSandboxAccess.desktop:type_name -> domestique.v1.DesktopAccess
+	125, // 171: domestique.v1.OpenSandboxAccess.port:type_name -> domestique.v1.PortAccess
+	18,  // 172: domestique.v1.McpServer.transport:type_name -> domestique.v1.McpTransport
+	127, // 173: domestique.v1.McpServerList.servers:type_name -> domestique.v1.McpServer
+	127, // 174: domestique.v1.SaveMcpServer.server:type_name -> domestique.v1.McpServer
+	148, // 175: domestique.v1.SaveMcpServer.set_env:type_name -> domestique.v1.SaveMcpServer.SetEnvEntry
+	149, // 176: domestique.v1.SaveMcpServer.set_headers:type_name -> domestique.v1.SaveMcpServer.SetHeadersEntry
+	19,  // 177: domestique.v1.Todo.status:type_name -> domestique.v1.TodoStatus
+	138, // 178: domestique.v1.SaveTodos.todos:type_name -> domestique.v1.Todo
+	20,  // 179: domestique.v1.Artifact.format:type_name -> domestique.v1.ArtifactFormat
+	140, // 180: domestique.v1.ArtifactContent.artifact:type_name -> domestique.v1.Artifact
+	181, // [181:181] is the sub-list for method output_type
+	181, // [181:181] is the sub-list for method input_type
+	181, // [181:181] is the sub-list for extension type_name
+	181, // [181:181] is the sub-list for extension extendee
+	0,   // [0:181] is the sub-list for field type_name
 }
 
 func init() { file_domestique_v1_domestique_proto_init() }
@@ -11379,6 +12428,11 @@ func file_domestique_v1_domestique_proto_init() {
 		(*Request_SaveMcpServer)(nil),
 		(*Request_RemoveMcpServer)(nil),
 		(*Request_ResolveMcpConfig)(nil),
+		(*Request_CallAgentTool)(nil),
+		(*Request_CompleteClientAction)(nil),
+		(*Request_SaveTodos)(nil),
+		(*Request_GetArtifact)(nil),
+		(*Request_RemoveArtifact)(nil),
 		(*Request_ProcessInput)(nil),
 		(*Request_ResizeProcess)(nil),
 		(*Request_SignalProcess)(nil),
@@ -11411,6 +12465,8 @@ func file_domestique_v1_domestique_proto_init() {
 		(*Response_McpServers)(nil),
 		(*Response_McpServer)(nil),
 		(*Response_McpConfig)(nil),
+		(*Response_AgentToolResult)(nil),
+		(*Response_Artifact)(nil),
 	}
 	file_domestique_v1_domestique_proto_msgTypes[14].OneofWrappers = []any{
 		(*Subscribe_Server)(nil),
@@ -11425,6 +12481,7 @@ func file_domestique_v1_domestique_proto_init() {
 		(*Event_WorkspaceRemoved)(nil),
 		(*Event_SessionUpserted)(nil),
 		(*Event_SessionRemoved)(nil),
+		(*Event_ClientAction)(nil),
 		(*Event_ItemUpserted)(nil),
 		(*Event_AppendText)(nil),
 		(*Event_TurnStarted)(nil),
@@ -11469,8 +12526,8 @@ func file_domestique_v1_domestique_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_domestique_v1_domestique_proto_rawDesc), len(file_domestique_v1_domestique_proto_rawDesc)),
-			NumEnums:      19,
-			NumMessages:   119,
+			NumEnums:      21,
+			NumMessages:   129,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

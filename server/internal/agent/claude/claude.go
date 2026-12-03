@@ -6,6 +6,7 @@ package claude
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -235,8 +236,27 @@ func (s *Session) argsLocked() []string {
 	for _, root := range s.cfg.ExtraWritableRoots {
 		args = append(args, "--add-dir", root)
 	}
+	var mcpConfigs []string
 	if s.cfg.McpConfigPath != "" {
-		args = append(args, "--mcp-config", s.cfg.McpConfigPath)
+		mcpConfigs = append(mcpConfigs, s.cfg.McpConfigPath)
+	}
+	if ts := s.cfg.ToolServer; ts != nil {
+		// --mcp-config takes files and inline JSON alike, several at once.
+		cfg, _ := json.Marshal(map[string]any{"mcpServers": map[string]any{
+			ts.Name: map[string]any{"type": "stdio", "command": ts.Command, "args": ts.Args},
+		}})
+		mcpConfigs = append(mcpConfigs, string(cfg))
+		if len(ts.AutoApprove) > 0 {
+			allowed := make([]string, len(ts.AutoApprove))
+			for i, t := range ts.AutoApprove {
+				allowed[i] = "mcp__" + ts.Name + "__" + t
+			}
+			args = append(args, "--allowedTools", strings.Join(allowed, ","))
+		}
+	}
+	if len(mcpConfigs) > 0 {
+		args = append(args, "--mcp-config")
+		args = append(args, mcpConfigs...)
 	}
 	return args
 }

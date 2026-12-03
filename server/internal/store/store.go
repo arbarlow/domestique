@@ -133,6 +133,12 @@ CREATE TABLE IF NOT EXISTS mcp_servers (
   secrets TEXT NOT NULL DEFAULT '{}',
   updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS artifacts (
+  workspace_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  content BLOB NOT NULL,
+  PRIMARY KEY (workspace_id, id)
+);
 `)
 	return err
 }
@@ -228,10 +234,39 @@ func (s *Store) DeleteWorkspace(id string) error {
 	if _, err := tx.Exec(`DELETE FROM sessions WHERE workspace_id = ?`, id); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(`DELETE FROM artifacts WHERE workspace_id = ?`, id); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(`DELETE FROM workspaces WHERE id = ?`, id); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+// ---- artifacts (their metadata lives on the workspace; this is the content)
+
+func (s *Store) PutArtifactContent(workspaceID, id string, content []byte) error {
+	if content == nil {
+		content = []byte{}
+	}
+	_, err := s.db.Exec(`INSERT INTO artifacts (workspace_id, id, content) VALUES (?, ?, ?)
+ON CONFLICT(workspace_id, id) DO UPDATE SET content = excluded.content`, workspaceID, id, content)
+	return err
+}
+
+// ArtifactContent returns ErrNotFound for an unknown artifact.
+func (s *Store) ArtifactContent(workspaceID, id string) ([]byte, error) {
+	var b []byte
+	err := s.db.QueryRow(`SELECT content FROM artifacts WHERE workspace_id = ? AND id = ?`, workspaceID, id).Scan(&b)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	return b, err
+}
+
+func (s *Store) DeleteArtifactContent(workspaceID, id string) error {
+	_, err := s.db.Exec(`DELETE FROM artifacts WHERE workspace_id = ? AND id = ?`, workspaceID, id)
+	return err
 }
 
 // ImportedSession is a session and its transcript, in display order.

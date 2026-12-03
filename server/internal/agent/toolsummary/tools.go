@@ -91,7 +91,9 @@ func ClaudeTool(name string, input JSON) *domestiquev1.ToolCall {
 			summary = or("command", "")
 		}
 	default:
-		if strings.HasPrefix(name, "mcp__") {
+		if t, ok := strings.CutPrefix(name, "mcp__domestique__"); ok {
+			displayName, summary = DomestiqueTool(t, input)
+		} else if strings.HasPrefix(name, "mcp__") {
 			var parts []string
 			for _, p := range strings.Split(name, "_") {
 				if p != "" {
@@ -294,8 +296,12 @@ func CodexItem(item JSON) *domestiquev1.TranscriptItem {
 		if a := item.Get("arguments"); a.Exists() {
 			input = a.Pretty()
 		}
+		name, summary := "MCP", server+"."+t
+		if server == "domestique" {
+			name, summary = DomestiqueTool(t, item.Get("arguments"))
+		}
 		return tool(&domestiquev1.ToolCall{
-			Name: "MCP", Summary: server + "." + t, Input: input, Output: output, Status: status,
+			Name: name, Summary: summary, Input: input, Output: output, Status: status,
 		})
 	case "dynamicToolCall":
 		name, ok := item.Get("tool").Str()
@@ -395,4 +401,67 @@ func UnwrapShell(command string) string {
 		return rest
 	}
 	return command
+}
+
+// DomestiqueTool labels a call to one of Domestique's own agent tools (internal/tools). The name
+// reads as the row's verb ("Started to-do t2"), since clients show unknown tool names as they are.
+func DomestiqueTool(tool string, input JSON) (name, summary string) {
+	arg := func(k string) string { v, _ := input.Get(k).Str(); return v }
+	orStack := func(k string) string {
+		if v := arg(k); v != "" {
+			return v
+		}
+		return "the stack"
+	}
+	switch tool {
+	case "todo_set":
+		var items []string
+		for _, it := range input.Get("items").Arr() {
+			if v, ok := it.Str(); ok {
+				items = append(items, "○ "+v)
+			}
+		}
+		return "Planned", fmt.Sprintf("%d to-dos\n%s", len(items), strings.Join(items, "\n"))
+	case "todo_add":
+		return "Added to-do", arg("content")
+	case "todo_start":
+		return "Started to-do", arg("id")
+	case "todo_done":
+		return "Finished to-do", strings.TrimSpace(arg("id") + "  " + arg("note"))
+	case "todo_update":
+		return "Updated to-do", arg("id")
+	case "todo_list":
+		return "Checked to-dos", ""
+	case "show_artifact":
+		if t := arg("title"); t != "" {
+			return "Showed", t
+		}
+		return "Showed", arg("path") + arg("url")
+	case "run_status":
+		return "Checked run dock", ""
+	case "run_start":
+		return "Started", orStack("task")
+	case "run_stop":
+		return "Stopped", orStack("task")
+	case "run_restart":
+		return "Restarted", orStack("task")
+	case "run_logs":
+		return "Read logs", arg("task")
+	case "git_status":
+		return "Checked git status", ""
+	case "ship_instructions":
+		return "Read ship instructions", strings.ReplaceAll(arg("kind"), "_", " ")
+	case "link_pull_request":
+		return "Linked PR", arg("url")
+	case "merge_pull_request":
+		if b, _ := input.Get("when_ready").Bool(); b {
+			return "Set PR to merge", "when ready"
+		}
+		return "Merged PR", arg("method")
+	case "ci_failures":
+		return "Read CI failures", ""
+	case "notify":
+		return "Notified", arg("message")
+	}
+	return "Domestique", tool
 }

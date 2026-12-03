@@ -250,6 +250,7 @@ final class AppModel {
         if let m = workspaceModels[workspaceID] { return m }
         let m = WorkspaceModel(id: workspaceID, app: self)
         workspaceModels[workspaceID] = m
+        link(for: workspace(workspaceID))?.seedAgentState(m)
         return m
     }
 

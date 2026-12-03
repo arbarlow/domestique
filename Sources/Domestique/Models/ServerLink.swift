@@ -62,6 +62,8 @@ final class ServerLink {
     /// Workspaces / tabs created here whose server records may not have arrived yet.
     @ObservationIgnored private var pendingWorkspaces: Set<UUID> = []
     @ObservationIgnored private var pendingTabs: Set<UUID> = []
+    /// Each workspace's latest to-do list and artifacts, for models created after they arrived.
+    @ObservationIgnored private var agentStates: [UUID: ([Proto_Todo], [Proto_Artifact])] = [:]
     /// Workspaces whose setup script is running in the app (the server already says READY).
     @ObservationIgnored var settingUp: Set<UUID> = []
     @ObservationIgnored private var workspaceWaiters: [UUID: [CheckedContinuation<WorkspaceState, Error>]] = [:]
@@ -155,7 +157,9 @@ final class ServerLink {
             let phoneIP = app.settings.phoneAccessAddress.flatMap { ip in LocalServer.networkAddresses().first { $0.ip == ip }?.ip }
             let endpoint = try await LocalServer.ensureRunning(
                 addListen: phoneIP.map { ["tcp://\($0):\(LocalServer.networkPort)"] } ?? [])
-            return ServerClient(endpoint: endpoint, clientName: "Domestique for Mac", clientID: Self.clientID)
+            return ServerClient(
+                endpoint: endpoint, clientName: "Domestique for Mac", clientID: Self.clientID,
+                capabilities: [ServerClient.clientActionsCapability])
         case .remote(let cfg):
             guard var url = URL(string: cfg.url), let scheme = url.scheme, ["ws", "wss"].contains(scheme) else {
                 throw ServerError(code: .invalidArgument, message: "\(cfg.url) isn't a ws:// or wss:// URL")
@@ -163,7 +167,7 @@ final class ServerLink {
             if url.path.isEmpty || url.path == "/" { url = url.appending(path: "radio/v1") }
             return ServerClient(
                 endpoint: .url(url), token: ServerTokens.get(cfg.id), clientName: "Domestique for Mac",
-                clientID: Self.clientID)
+                clientID: Self.clientID, capabilities: [ServerClient.clientActionsCapability])
         }
     }
 
@@ -348,6 +352,9 @@ final class ServerLink {
             markSynced(workspace: id, false)
         case .sessionUpserted(let r):
             upsertSession(r)
+        case .clientAction(let a):
+            // Opening a PR or waiting on a restart takes a while; keep the stream flowing.
+            Task { await self.carryOut(a, client: c) }
         case .sessionRemoved(let id):
             guard let tabID = UUID(protoID: id) else { return }
             activity[tabID] = nil
@@ -561,7 +568,31 @@ final class ServerLink {
                 }
             }
         }
+        agentStates[id] = (w.todos, w.artifacts)
+        // A workspace model loads its config and run dock, so don't make one just to hold nothing.
+        if let model = app.existingModel(for: id) {
+            model.applyAgentState(todos: w.todos, artifacts: w.artifacts)
+        } else if state != .archived, !w.todos.isEmpty || !w.artifacts.isEmpty {
+            app.model(for: id).applyAgentState(todos: w.todos, artifacts: w.artifacts)
+        }
         if Self.isSettled(state) { resolveWaiters(id, state) }
+    }
+
+    /// Gives a just-created workspace model the to-do list and artifacts already received.
+    func seedAgentState(_ model: WorkspaceModel) {
+        guard let (todos, artifacts) = agentStates[model.id] else { return }
+        model.applyAgentState(todos: todos, artifacts: artifacts)
+    }
+
+    /// Does what an agent asked of a workspace through its Domestique tools, and answers the server.
+    private func carryOut(_ action: Proto_ClientAction, client c: ServerClient) async {
+        let result: WorkspaceModel.ActionResult
+        if let id = UUID(protoID: action.workspaceID), app.workspace(id) != nil {
+            result = await app.model(for: id).perform(action)
+        } else {
+            result = .error("This workspace isn't open in the Domestique app.")
+        }
+        try? await c.completeClientAction(id: action.id, text: result.text, isError: result.isError)
     }
 
     private func upsertSession(_ r: Proto_Session) {

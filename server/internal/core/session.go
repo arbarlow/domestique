@@ -254,8 +254,11 @@ func (r *Session) ensureSessionLocked() (agent.Session, error) {
 		ResumeSessionID:    r.meta.ProviderSessionId,
 		Env:                env,
 		ExtraWritableRoots: []string{repo.Path + "/.git"},
-		AppendSystemPrompt: systemPrompt(ws, repo),
+		AppendSystemPrompt: systemPrompt(ws, repo, r.server.opts.ToolServer != nil),
 		Executable:         r.server.executable(r.meta.Provider),
+	}
+	if f := r.server.opts.ToolServer; f != nil {
+		cfg.ToolServer = f(r.meta.Id)
 	}
 	if f := r.server.opts.McpConfigFile; f != nil {
 		// A broken MCP setup shouldn't stop the chat; the agent just starts without those servers.

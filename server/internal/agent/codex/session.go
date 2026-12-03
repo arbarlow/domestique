@@ -182,6 +182,12 @@ func (s *Session) ensureThread(ctx context.Context) (string, error) {
 	if cfg.AppendSystemPrompt != "" {
 		params["developerInstructions"] = cfg.AppendSystemPrompt
 	}
+	if ts := cfg.ToolServer; ts != nil {
+		// A dotted key adds this one server; a "mcp_servers" key would replace the user's own.
+		params["config"] = map[string]any{
+			"mcp_servers." + ts.Name: map[string]any{"command": ts.Command, "args": ts.Args},
+		}
+	}
 
 	var result ts.JSON
 	var err error

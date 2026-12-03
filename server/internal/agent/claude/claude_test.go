@@ -792,3 +792,23 @@ func TestRateLimitEventCarriesEveryWindow(t *testing.T) {
 		t.Errorf("partial legacy %v", rl)
 	}
 }
+
+func TestToolServerArgs(t *testing.T) {
+	s := newSession(agent.Config{
+		McpConfigPath: "/home/mcp.json",
+		ToolServer: &agent.ToolServer{Name: "domestique", Command: "/bin/domestique", Args: []string{"mcp", "--session", "s1"},
+			AutoApprove: []string{"todo_set", "todo_done"}},
+	}, nil)
+	args := s.argsLocked()
+	i := slices.Index(args, "--mcp-config")
+	if i < 0 || len(args) < i+3 || args[i+1] != "/home/mcp.json" {
+		t.Fatalf("args %q", args)
+	}
+	if want := `{"mcpServers":{"domestique":{"args":["mcp","--session","s1"],"command":"/bin/domestique","type":"stdio"}}}`; args[i+2] != want {
+		t.Errorf("inline config %s", args[i+2])
+	}
+	j := slices.Index(args, "--allowedTools")
+	if j < 0 || args[j+1] != "mcp__domestique__todo_set,mcp__domestique__todo_done" {
+		t.Errorf("args %q", args)
+	}
+}

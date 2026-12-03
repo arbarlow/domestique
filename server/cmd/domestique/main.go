@@ -34,6 +34,7 @@ import (
 	"github.com/arbarlow/domestique/server/internal/rpc"
 	"github.com/arbarlow/domestique/server/internal/sandbox"
 	"github.com/arbarlow/domestique/server/internal/store"
+	"github.com/arbarlow/domestique/server/internal/tools"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -54,6 +55,8 @@ func main() {
 		err = ctl(os.Args[2:])
 	case "exec":
 		os.Exit(execCmd(os.Args[2:]))
+	case "mcp":
+		err = mcpCmd(os.Args[2:])
 	case "version", "--version", "-v":
 		fmt.Println("domestique", version)
 	case "help", "--help", "-h":
@@ -106,6 +109,7 @@ Usage:
   domestique token revoke TOKEN_ID
   domestique ctl [--url URL] [--token TOKEN] <command>   (run "domestique ctl help")
   domestique exec [--url URL] [--workspace ID] [--cwd DIR] [--tty] [--env K=V]... (--shell SCRIPT | -- ARGV...)
+  domestique mcp --session ID [--url URL]   (Domestique's tools for agents, as a stdio MCP server)
   domestique version
 
 Listen addresses: unix:///path/to.sock (default: the socket in DOMESTIQUE_SERVER_HOME) or tcp://host:port.
@@ -174,6 +178,10 @@ func serve(args []string) error {
 		return err
 	}
 	mcpServers := mcp.New(st)
+	toolServer, err := agentToolServer(cfg)
+	if err != nil {
+		log.Warn("agents won't get Domestique's tools", "err", err)
+	}
 
 	reg := agent.NewRegistry()
 	claude.Register(reg)
@@ -189,6 +197,7 @@ func serve(args []string) error {
 		Name: cfg.Name, Version: version, Store: st, Agents: reg, WorkspacesRoot: cfg.WorkspacesRoot,
 		ReposRoot: cfg.ReposRoot, BranchPrefix: cfg.BranchPrefix, PortStart: cfg.Ports.Start, PortEnd: cfg.Ports.End, Executables: execs, Log: log,
 		McpConfigFile: func() (string, error) { return mcpServers.WriteFile(filepath.Join(cfg.home, "mcp.json")) },
+		ToolServer:    toolServer,
 		Namer: func(ctx context.Context, prompt string) (string, string, error) {
 			return claude.Names(ctx, execs[domestiquev1.Provider_PROVIDER_CLAUDE], prompt)
 		},
@@ -403,4 +412,38 @@ func extendPath() {
 			os.Setenv("PATH", v)
 		}
 	}
+}
+
+// agentToolServer is how agents start `domestique mcp`: this binary, pointed at a Unix socket of this
+// server (which needs no token). A server listening on TCP only gets an extra socket for it in its home.
+func agentToolServer(cfg *Config) (func(sessionID string) *agent.ToolServer, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	var socket string
+	for _, addr := range cfg.Listen {
+		if u, err := url.Parse(addr); err == nil && u.Scheme == "unix" {
+			path := u.Path
+			if path == "" {
+				path = u.Opaque
+			}
+			socket = "unix://" + expand(path) // as listenOn resolves it
+			break
+		}
+	}
+	if socket == "" {
+		socket = "unix://" + filepath.Join(cfg.home, "agent.sock")
+		cfg.Listen = append(cfg.Listen, socket)
+	}
+	approve := tools.AutoApproved()
+	return func(sessionID string) *agent.ToolServer {
+		return &agent.ToolServer{
+			Name: tools.Name, Command: exe, Args: []string{"mcp", "--url", socket, "--session", sessionID},
+			AutoApprove: approve,
+		}
+	}, nil
 }

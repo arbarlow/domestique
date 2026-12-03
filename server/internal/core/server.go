@@ -56,6 +56,8 @@ type Options struct {
 	Executables map[domestiquev1.Provider]string
 	// Writes the --mcp-config file for this server's own worktrees and returns its path ("" = no servers).
 	McpConfigFile func() (string, error)
+	// Domestique's own MCP server (`domestique mcp`) for a session. nil = agents don't get it.
+	ToolServer func(sessionID string) *agent.ToolServer
 	// Writes short names for a workspace and a chat from a session's first prompt (see autoName).
 	// nil = chats keep the first line of the prompt and workspaces keep their climb name.
 	Namer func(ctx context.Context, prompt string) (workspace, chat string, err error)

@@ -78,6 +78,7 @@ public actor ServerClient {
     private let token: String?
     private let clientName: String
     private let clientID: String
+    private let capabilities: [String]
 
     static let pingInterval: Duration = .seconds(15)
     static let deadAfter: Duration = .seconds(45)
@@ -116,12 +117,19 @@ public actor ServerClient {
         var subscription: ServerSubscription?
     }
 
-    public init(endpoint: ServerEndpoint, token: String? = nil, clientName: String, clientID: String) {
+    /// `capabilities` go in Hello, e.g. `clientActionsCapability` for a client that carries out ClientActions.
+    public init(endpoint: ServerEndpoint, token: String? = nil, clientName: String, clientID: String, capabilities: [String] = []) {
         self.endpoint = endpoint
         self.token = token
         self.clientName = clientName
         self.clientID = clientID
+        self.capabilities = capabilities
     }
+
+    /// The Hello capability of a client that carries out ClientActions (the run dock and pull requests
+    /// an agent asks for through its Domestique tools).
+    public static let clientActionsCapability = "client-actions"
+
 
     /// Each call returns a new stream that starts with the current state.
     public nonisolated var states: AsyncStream<ServerConnectionState> { broadcaster.stream() }
@@ -271,6 +279,7 @@ public actor ServerClient {
             hello.protocolVersion = .protocolVersion1
             hello.clientID = clientID
             hello.clientName = clientName
+            hello.capabilities = capabilities
             if let token { hello.token = token }
             var frame = Proto_ClientFrame()
             frame.hello = hello
@@ -760,6 +769,45 @@ public actor ServerClient {
         let r = try await send(.getDiff(req))
         guard case .diff(let v) = r.result else { throw unexpected(r) }
         return v
+    }
+
+    // MARK: Agent tools
+
+    /// Answers a ClientAction that arrived on the server subscription.
+    public func completeClientAction(id: String, text: String, isError: Bool) async throws {
+        var req = Proto_CompleteClientAction()
+        req.id = id
+        req.text = text
+        req.isError = isError
+        _ = try await send(.completeClientAction(req))
+    }
+
+    /// Replaces a workspace's to-do list.
+    @discardableResult
+    public func saveTodos(workspaceID: String, todos: [Proto_Todo]) async throws -> Proto_Workspace {
+        var req = Proto_SaveTodos()
+        req.workspaceID = workspaceID
+        req.todos = todos
+        let r = try await send(.saveTodos(req))
+        guard case .workspace(let v) = r.result else { throw unexpected(r) }
+        return v
+    }
+
+    /// An artifact an agent showed, with its content.
+    public func artifact(workspaceID: String, artifactID: String) async throws -> Proto_ArtifactContent {
+        var req = Proto_GetArtifact()
+        req.workspaceID = workspaceID
+        req.artifactID = artifactID
+        let r = try await send(.getArtifact(req))
+        guard case .artifact(let v) = r.result else { throw unexpected(r) }
+        return v
+    }
+
+    public func removeArtifact(workspaceID: String, artifactID: String) async throws {
+        var req = Proto_RemoveArtifact()
+        req.workspaceID = workspaceID
+        req.artifactID = artifactID
+        _ = try await send(.removeArtifact(req))
     }
 
     // MARK: Sandboxes

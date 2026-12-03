@@ -46,7 +46,9 @@ func required(req *domestiquev1.Request) domestiquev1.TokenScope {
 		*domestiquev1.Request_ImportWorkspace,
 		*domestiquev1.Request_OpenSession, *domestiquev1.Request_CloseSession, *domestiquev1.Request_ReopenSession, *domestiquev1.Request_SendMessage,
 		*domestiquev1.Request_Interrupt, *domestiquev1.Request_RespondApproval, *domestiquev1.Request_AnswerQuestion,
-		*domestiquev1.Request_UpdateSession:
+		*domestiquev1.Request_UpdateSession,
+		*domestiquev1.Request_CallAgentTool, *domestiquev1.Request_CompleteClientAction, *domestiquev1.Request_SaveTodos,
+		*domestiquev1.Request_RemoveArtifact:
 		return domestiquev1.TokenScope_TOKEN_SCOPE_TRIGGER
 	default:
 		return domestiquev1.TokenScope_TOKEN_SCOPE_READ
@@ -289,6 +291,9 @@ func (c *conn) execute(ctx context.Context, req *domestiquev1.Request) *domestiq
 	if resp, ok := c.executeMcp(req); ok {
 		return resp
 	}
+	if resp, ok := c.executeAgentTools(ctx, req); ok {
+		return resp
+	}
 	return errResponse(domestiquev1.ErrorCode_ERROR_CODE_UNIMPLEMENTED, "command not implemented")
 }
 
@@ -398,6 +403,40 @@ func (c *conn) executeMcp(req *domestiquev1.Request) (resp *domestiquev1.Respons
 			return fromError(err), true
 		}
 		return &domestiquev1.Response{Result: &domestiquev1.Response_McpConfig{McpConfig: &domestiquev1.McpConfig{Json: string(config), ServerCount: uint32(n)}}}, true
+	}
+	return nil, false
+}
+
+// executeAgentTools handles the agent tool commands (110-114). ok is false for any other command.
+func (c *conn) executeAgentTools(ctx context.Context, req *domestiquev1.Request) (resp *domestiquev1.Response, ok bool) {
+	server := c.s.server
+	switch cmd := req.Command.(type) {
+	case *domestiquev1.Request_CallAgentTool:
+		call := cmd.CallAgentTool
+		r := c.s.tools.Run(ctx, call.SessionId, call.Name, call.ArgumentsJson)
+		return &domestiquev1.Response{Result: &domestiquev1.Response_AgentToolResult{AgentToolResult: r}}, true
+	case *domestiquev1.Request_CompleteClientAction:
+		if !c.s.actions.complete(cmd.CompleteClientAction) {
+			return errResponse(domestiquev1.ErrorCode_ERROR_CODE_NOT_FOUND, "no pending action %s (it timed out or was answered)", cmd.CompleteClientAction.Id), true
+		}
+		return empty(), true
+	case *domestiquev1.Request_SaveTodos:
+		ws, err := server.SaveTodos(cmd.SaveTodos)
+		if err != nil {
+			return fromError(err), true
+		}
+		return &domestiquev1.Response{Result: &domestiquev1.Response_Workspace{Workspace: ws}}, true
+	case *domestiquev1.Request_GetArtifact:
+		a, data, err := server.ArtifactContent(cmd.GetArtifact.WorkspaceId, cmd.GetArtifact.ArtifactId)
+		if err != nil {
+			return fromError(err), true
+		}
+		return &domestiquev1.Response{Result: &domestiquev1.Response_Artifact{Artifact: &domestiquev1.ArtifactContent{Artifact: a, Data: data}}}, true
+	case *domestiquev1.Request_RemoveArtifact:
+		if err := server.RemoveArtifact(cmd.RemoveArtifact.WorkspaceId, cmd.RemoveArtifact.ArtifactId); err != nil {
+			return fromError(err), true
+		}
+		return empty(), true
 	}
 	return nil, false
 }

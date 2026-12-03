@@ -11,13 +11,15 @@ import ServerKit
 
 /// Top half of the right panel.
 enum PanelTab: String, CaseIterable, Identifiable {
-    case files, changes, checks
+    case files, changes, checks, todos, artifacts
     var id: String { rawValue }
     var title: String {
         switch self {
         case .files: "All files"
         case .changes: "Changes"
         case .checks: "Checks"
+        case .todos: "To-dos"
+        case .artifacts: "Artifacts"
         }
     }
 }
@@ -87,6 +89,17 @@ final class WorkspaceModel {
     @ObservationIgnored private var lastSeen: [Int: Date] = [:]
     private var remoteConfigExists = false
     @ObservationIgnored private var stackStartPending = false
+
+    // What agents keep in this workspace through their Domestique tools (mirrored from the server).
+    private(set) var todos: [Proto_Todo] = []
+    private(set) var artifacts: [Proto_Artifact] = []
+    var selectedArtifactID: String?
+    /// Bumped to reload a live URL artifact.
+    var artifactReloads: [String: Int] = [:]
+    /// Fetched artifact content, by "id@version".
+    @ObservationIgnored var artifactCache: [String: Data] = [:]
+    /// Set once the first server copy arrived, so only later changes pull the panel round.
+    @ObservationIgnored var agentStateSynced = false
 
     // Right panel
     var panelTab: PanelTab = .changes
@@ -829,30 +842,77 @@ final class WorkspaceModel {
     var slug: String? { repo?.githubSlug }
 
     func refreshPR() {
-        guard let ws = workspace, let slug else { return }
+        Task { await refreshPRNow() }
+    }
+
+    /// The server's copy of the to-do list and artifacts. Opens the panel on what's new: a fresh
+    /// list, or an artifact the agent just showed.
+    func applyAgentState(todos newTodos: [Proto_Todo], artifacts newArtifacts: [Proto_Artifact]) {
+        defer { agentStateSynced = true }
+        let shown = newArtifacts.filter { a in
+            !artifacts.contains { $0.id == a.id && $0.version == a.version }
+        }
+        let freshList = todos.isEmpty && !newTodos.isEmpty
+        if todos != newTodos { todos = newTodos }
+        if artifacts != newArtifacts { artifacts = newArtifacts }
+        if let sel = selectedArtifactID, !newArtifacts.contains(where: { $0.id == sel }) {
+            selectedArtifactID = newArtifacts.last?.id
+        }
+        guard agentStateSynced else {
+            if selectedArtifactID == nil { selectedArtifactID = newArtifacts.last?.id }
+            return
+        }
+        if let latest = shown.max(by: { $0.updatedAtMs < $1.updatedAtMs }) {
+            selectedArtifactID = latest.id
+            panelTab = .artifacts
+            openedFile = nil
+        } else if freshList, openedFile == nil {
+            panelTab = .todos
+        }
+    }
+
+    /// Replaces the to-do list on the server (someone editing it in the panel).
+    func saveTodos(_ next: [Proto_Todo]) {
+        guard let link = app.link(for: workspace) else { return }
+        let previous = todos
+        todos = next
         Task {
             do {
-                var number = ws.prNumber
-                if number == nil, let found = try await GitHubClient.shared.findOpenPullRequest(slug: slug, branch: ws.branch) {
-                    number = found.number
-                    app.updateWorkspace(id) {
-                        $0.prNumber = found.number
-                        $0.prURL = found.url
-                    }
-                }
-                guard let number else {
-                    self.prStatus = nil
-                    return
-                }
-                let previous = self.prStatus
-                let status = try await GitHubClient.shared.status(slug: slug, number: number)
-                self.prStatus = status
-                self.prError = nil
-                self.prStatusChanged(from: previous, to: status)
-                self.ensurePolling()
+                try await link.ready().saveTodos(workspaceID: id.protoID, todos: next)
             } catch {
-                self.prError = error.localizedDescription
+                self.todos = previous
+                self.app.alert = AppAlert(title: "Couldn't save the to-do list", message: error.localizedDescription)
             }
+        }
+    }
+
+    /// Fetches the branch's pull request status now (finding the PR first if none is linked).
+    @discardableResult
+    func refreshPRNow() async -> PullRequestStatus? {
+        guard let ws = workspace, let slug else { return nil }
+        do {
+            var number = ws.prNumber
+            if number == nil, let found = try await GitHubClient.shared.findOpenPullRequest(slug: slug, branch: ws.branch) {
+                number = found.number
+                app.updateWorkspace(id) {
+                    $0.prNumber = found.number
+                    $0.prURL = found.url
+                }
+            }
+            guard let number else {
+                self.prStatus = nil
+                return nil
+            }
+            let previous = self.prStatus
+            let status = try await GitHubClient.shared.status(slug: slug, number: number)
+            self.prStatus = status
+            self.prError = nil
+            self.prStatusChanged(from: previous, to: status)
+            self.ensurePolling()
+            return status
+        } catch {
+            self.prError = error.localizedDescription
+            return nil
         }
     }
 

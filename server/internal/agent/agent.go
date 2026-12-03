@@ -76,8 +76,19 @@ type Config struct {
 	AppendSystemPrompt string
 	// A Claude --mcp-config file. Empty = none; Codex ignores it.
 	McpConfigPath string
+	// Domestique's own MCP server for this session (both providers get it). nil = none.
+	ToolServer *ToolServer
 	// Path or name of the CLI binary. Empty = "claude" / "codex" on PATH.
 	Executable string
+}
+
+// ToolServer is a stdio MCP server the agent starts itself.
+type ToolServer struct {
+	Name    string
+	Command string
+	Args    []string
+	// Tools the agent may call without asking, even in Ask mode (bare tool names, no mcp__ prefix).
+	AutoApprove []string
 }
 
 type Attachment struct {

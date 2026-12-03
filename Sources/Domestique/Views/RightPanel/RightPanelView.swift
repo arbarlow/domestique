@@ -53,6 +53,8 @@ private struct PanelContent: View {
             case .changes: ChangesTab(model: model)
             case .files: FilesTab(model: model)
             case .checks: ChecksTab(model: model)
+            case .todos: TodosTab(model: model)
+            case .artifacts: ArtifactsTab(model: model)
             }
         }
     }
@@ -65,10 +67,10 @@ private struct PanelTabsRow: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(PanelTab.allCases) { tab in
+            ForEach(visibleTabs) { tab in
                 PillTab(
                     title: tab.title,
-                    count: tab == .changes ? model.diffFiles.count : nil,
+                    count: count(for: tab),
                     selected: model.panelTab == tab && model.openedFile == nil
                 ) {
                     model.panelTab = tab
@@ -87,5 +89,18 @@ private struct PanelTabsRow: View {
         }
         .padding(.horizontal, 10)
         .frame(height: 38)
+    }
+
+    /// Artifacts appear once an agent has shown something.
+    private var visibleTabs: [PanelTab] {
+        PanelTab.allCases.filter { $0 != .artifacts || !model.artifacts.isEmpty || model.panelTab == .artifacts }
+    }
+
+    private func count(for tab: PanelTab) -> Int? {
+        switch tab {
+        case .changes: model.diffFiles.count
+        case .todos: model.todos.filter { $0.status != .done }.count
+        default: nil
+        }
     }
 }
