@@ -278,7 +278,7 @@ func TestTurnLifecycle(t *testing.T) {
 		"turnEnded error=false in=120 out=7 ms=4200",
 	})
 	expect(t, "requests", f.requests(), []string{
-		`thread/start {"approvalPolicy":"never","approvalsReviewer":"user","cwd":"/w","developerInstructions":"be brief","model":"gpt-5.5-codex","sandbox":"danger-full-access"}`,
+		`thread/start {"approvalPolicy":"never","approvalsReviewer":"user","config":{"features.default_mode_request_user_input":true},"cwd":"/w","developerInstructions":"be brief","model":"gpt-5.5-codex","sandbox":"danger-full-access"}`,
 		`turn/start {"approvalPolicy":"never","approvalsReviewer":"user","effort":"high","input":[{"text":"hi","text_elements":[],"type":"text"}],"model":"gpt-5.5-codex","sandboxPolicy":{"type":"dangerFullAccess"},"threadId":"thr_1"}`,
 	})
 
@@ -395,7 +395,7 @@ func TestResume(t *testing.T) {
 			t.Fatal(err)
 		}
 		reqs := (*spawned)[0].requests()
-		if reqs[0] != `thread/resume {"approvalPolicy":"never","approvalsReviewer":"user","cwd":"/w","excludeTurns":true,"sandbox":"danger-full-access","threadId":"thr_old"}` {
+		if reqs[0] != `thread/resume {"approvalPolicy":"never","approvalsReviewer":"user","config":{"features.default_mode_request_user_input":true},"cwd":"/w","excludeTurns":true,"sandbox":"danger-full-access","threadId":"thr_old"}` {
 			t.Errorf("resume %s", reqs[0])
 		}
 		expect(t, "events", collect(t, s), []string{"started thr_old gpt-5", "turnStarted"})

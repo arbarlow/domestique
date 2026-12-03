@@ -182,12 +182,14 @@ func (s *Session) ensureThread(ctx context.Context) (string, error) {
 	if cfg.AppendSystemPrompt != "" {
 		params["developerInstructions"] = cfg.AppendSystemPrompt
 	}
+	// Codex only offers request_user_input in Plan mode unless this is on; Domestique shows its
+	// questions as a card (item/tool/requestUserInput), so let it ask in every mode.
+	config := map[string]any{"features.default_mode_request_user_input": true}
 	if ts := cfg.ToolServer; ts != nil {
 		// A dotted key adds this one server; a "mcp_servers" key would replace the user's own.
-		params["config"] = map[string]any{
-			"mcp_servers." + ts.Name: map[string]any{"command": ts.Command, "args": ts.Args},
-		}
+		config["mcp_servers."+ts.Name] = map[string]any{"command": ts.Command, "args": ts.Args}
 	}
+	params["config"] = config
 
 	var result ts.JSON
 	var err error

@@ -39,7 +39,8 @@ func systemPrompt(ws *domestiquev1.Workspace, repo *domestiquev1.Repository, wit
 - Worktree: %s
 - Branch: %s (branched from origin/%s)
 - This workspace owns ports %d-%d ($DOMESTIQUE_PORT is the first). Use them for any dev servers so parallel workspaces don't collide.
-- The user previews, runs tasks, and ships (a pull request, or a push straight to the default branch) from the Domestique UI, so don't push or open PRs unless asked.`,
+- The user previews, runs tasks, and ships (a pull request, or a push straight to the default branch) from the Domestique UI, so don't push or open PRs unless asked.
+- When you're blocked on a decision only the user can make, ask with your question tool (AskUserQuestion, or request_user_input) rather than ending your turn with a question in prose: Domestique shows it as a card the user answers with one click.`,
 		repo.Name, ws.Path, ws.Branch, repo.DefaultBranch, ws.PortBase, ws.PortBase+portCount-1)
 	if withTools {
 		p += `
