@@ -648,6 +648,13 @@ public actor ServerClient {
         return v
     }
 
+    /// Answers once the worktree is back; the workspace is READY when its setup is done.
+    public func restoreWorkspace(_ req: Proto_RestoreWorkspace) async throws -> Proto_Workspace {
+        let r = try await send(.restoreWorkspace(req))
+        guard case .workspace(let v) = r.result else { throw unexpected(r) }
+        return v
+    }
+
     public func deleteWorkspace(_ req: Proto_DeleteWorkspace) async throws {
         _ = try await send(.deleteWorkspace(req))
     }

@@ -435,7 +435,7 @@ private struct ProviderEditor: View {
             SettingsRow(title: "Forward ports automatically", subtitle: "Every port the stack or agent listens on appears on the same localhost port") {
                 Toggle("", isOn: binding(\.boat.autoForwardPorts)).labelsHidden().toggleStyle(.switch).controlSize(.small)
             }
-            SettingsRow(title: "Delete sandbox on archive", subtitle: "Off: archiving stops it (kept 14 days). Deleting a workspace always deletes it") {
+            SettingsRow(title: "Delete sandbox on archive", subtitle: "Off: archiving stops it, and you can restore it for 14 days. Deleting a workspace always deletes it") {
                 Toggle("", isOn: binding(\.boat.deleteOnArchive)).labelsHidden().toggleStyle(.switch).controlSize(.small)
                     .disabled(readOnly)
             }

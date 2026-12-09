@@ -181,6 +181,11 @@ final class ServerConnection: Identifiable {
         workspaces.values.filter { $0.state != .archived }.sorted { $0.createdAtMs > $1.createdAtMs }
     }
 
+    /// Archived workspaces, newest first.
+    var archivedWorkspaces: [Proto_Workspace] {
+        workspaces.values.filter { $0.state == .archived }.sorted { $0.createdAtMs > $1.createdAtMs }
+    }
+
     func sessions(in workspaceID: String) -> [Proto_Session] {
         sessions.values.filter { $0.workspaceID == workspaceID }.sorted { $0.createdAtMs < $1.createdAtMs }
     }
@@ -264,6 +269,13 @@ final class ServerConnection: Identifiable {
         req.workspaceID = workspaceID
         let ws = try await ready().archiveWorkspace(req)
         workspaces[ws.id] = ws
+    }
+
+    /// Brings an archived workspace back; the server runs its setup.
+    func restore(_ workspaceID: String) async throws {
+        var req = Proto_RestoreWorkspace()
+        req.workspaceID = workspaceID
+        _ = try await ready().restoreWorkspace(req)  // its new state arrives on the server stream
     }
 
     func addRepository(cloneURL: String) async throws -> Proto_Repository {

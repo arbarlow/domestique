@@ -14,7 +14,7 @@ struct WorkspaceDetailView: View {
                 if ws.isSandbox, ws.state == .ready { MachineBanner(workspace: ws) }
                 if [.creating, .settingUp, .ready].contains(ws.state), let timeline = app.creationTimelines[ws.id] {
                     CreationSummaryBar(timeline: timeline) { app.creationTimelines[ws.id] = nil }
-                } else if ws.state == .creating {
+                } else if ws.state == .creating, !app.restoring.contains(ws.id) {
                     CreatingBar(title: creatingTitle(ws), detail: creatingDetail(ws))
                 }
                 switch ws.state {
@@ -216,8 +216,13 @@ private struct WorkspaceMenu: View {
                 ForEach(ShipMode.allCases) { Text($0.displayName).tag($0) }
             }
             Divider()
-            Button("Archive") { Task { await app.archive(workspace) } }
-                .disabled(app.archiving.contains(workspace.id))
+            if workspace.isArchived {
+                Button("Restore") { Task { await app.restore(workspace) } }
+                    .disabled(app.restoring.contains(workspace.id))
+            } else {
+                Button("Archive") { Task { await app.archive(workspace) } }
+                    .disabled(app.archiving.contains(workspace.id))
+            }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 12))

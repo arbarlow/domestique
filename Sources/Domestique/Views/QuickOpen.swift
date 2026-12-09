@@ -126,6 +126,15 @@ struct QuickOpenView: View {
                     ) { app.selectedWorkspaceID = ws.id })
                 }
             }
+            // Archived ones only when looked for by name; opening one offers to restore it.
+            for repo in app.repositories where !q.isEmpty {
+                for ws in app.archivedWorkspaces(in: repo) where matches([ws.displayTitle, ws.name, ws.branch]) {
+                    out.append(QuickOpenItem(
+                        id: "archived-\(ws.id)", section: .workspaces, symbol: "archivebox",
+                        title: ws.displayTitle, detail: "\(repo.title) · Archived", workspace: ws
+                    ) { app.selectedWorkspaceID = ws.id })
+                }
+            }
             if q.count >= 2 {
                 for repo in app.repositories {
                     for ws in app.activeWorkspaces(in: repo) {
@@ -178,6 +187,8 @@ struct QuickOpenView: View {
             cmd("terminal", "terminal", "New terminal", "⌃`") { model.newTerminal() }
             if let ws = model.workspace, !ws.isArchived {
                 cmd("archive", "archivebox", "Archive \(ws.name)") { Task { await app.archive(ws) } }
+            } else if let ws = model.workspace {
+                cmd("restore", "arrow.uturn.backward", "Restore \(ws.name)") { Task { await app.restore(ws) } }
             }
         }
         cmd("home", "house", "Home") { app.showHome() }

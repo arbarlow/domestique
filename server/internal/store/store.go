@@ -352,22 +352,6 @@ func (s *Store) Session(id string) (*domestiquev1.Session, error) {
 	return m, proto.Unmarshal(b, m)
 }
 
-// DeleteClosedSessions deletes a workspace's closed sessions and their transcripts.
-func (s *Store) DeleteClosedSessions(workspaceID string) error {
-	sessions, err := s.Sessions()
-	if err != nil {
-		return err
-	}
-	for _, m := range sessions {
-		if m.WorkspaceId == workspaceID && m.ClosedAtMs != 0 {
-			if err := s.DeleteSession(m.Id); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
 func (s *Store) DeleteSession(id string) error {
 	tx, err := s.db.Begin()
 	if err != nil {

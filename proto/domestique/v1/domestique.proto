@@ -115,6 +115,7 @@ message Request {
     ArchiveWorkspace archive_workspace = 32;
     DeleteWorkspace delete_workspace = 33;
     ImportWorkspace import_workspace = 34;
+    RestoreWorkspace restore_workspace = 35;
 
     OpenSession open_session = 40;
     CloseSession close_session = 41;
@@ -526,6 +527,8 @@ message CreateWorkspace {
   bool skip_setup = 8;
 }
 
+// Removes the workspace's worktree. Its uncommitted changes (ignored files aside) and chats are kept
+// for RestoreWorkspace.
 message ArchiveWorkspace {
   string workspace_id = 1;
   // Also delete the local branch.
@@ -534,7 +537,15 @@ message ArchiveWorkspace {
   bool skip_archive_script = 3;
 }
 
-// Forgets an archived workspace: its sessions and transcripts are deleted.
+// Brings an archived workspace back: its worktree, uncommitted changes and chats. Answers once the
+// worktree exists; the workspace is READY when setup is done. On an error it stays archived.
+message RestoreWorkspace {
+  string workspace_id = 1;
+  // Don't run domestique.toml's [setup] script (the client runs it itself).
+  bool skip_setup = 2;
+}
+
+// Forgets an archived workspace: its sessions, transcripts and saved changes are deleted.
 message DeleteWorkspace {
   string workspace_id = 1;
   // Also delete the local branch.
@@ -622,7 +633,7 @@ message OpenSession {
 message CloseSession {
   string session_id = 1;
   // Keep the transcript so ReopenSession can bring the session back. It's kept until the workspace
-  // is archived or deleted. Otherwise the session and its history are deleted.
+  // is deleted. Otherwise the session and its history are deleted.
   bool keep_history = 2;
 }
 

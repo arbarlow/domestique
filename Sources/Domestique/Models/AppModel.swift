@@ -49,6 +49,8 @@ final class AppModel {
     var creationTimelines: [UUID: CreationTimeline] = [:]
     /// Workspaces with an archive in flight (script, teardown and worktree removal can take a while).
     private(set) var archiving: Set<UUID> = []
+    /// Workspaces being brought back from the archive.
+    private(set) var restoring: Set<UUID> = []
     /// Brief confirmation shown at the bottom of the window.
     var toast: String? {
         didSet {
@@ -328,7 +330,8 @@ final class AppModel {
     /// Chats open while a workspace is being created hold what's sent until its worktree exists.
     private func noticeCreated(_ id: UUID, from before: WorkspaceState, to after: WorkspaceState) {
         guard before == .creating, after != .creating else { return }
-        let failed = if case .failed = after { true } else { false }
+        // Back to archived: restoring it failed.
+        let failed = if case .failed = after { true } else { after == .archived }
         existingModel(for: id)?.workspaceCreated(failed: failed)
     }
 
@@ -732,7 +735,7 @@ final class AppModel {
     }
 
     func archive(_ ws: Workspace) async {
-        guard let repo = repo(ws.repoID), archiving.insert(ws.id).inserted else { return }
+        guard let repo = repo(ws.repoID), !restoring.contains(ws.id), archiving.insert(ws.id).inserted else { return }
         defer { archiving.remove(ws.id) }
         // Close it off straight away: move to another workspace (or the project home) while
         // teardown runs. The sidebar keeps showing it as "Archiving…" until it's done.
@@ -759,14 +762,53 @@ final class AppModel {
             alert = AppAlert(title: "Couldn't remove worktree", message: error.localizedDescription)
         } }
         workspaceModels[ws.id] = nil
-        // An archived workspace can't reopen anything, so closed chats end here.
-        for closed in workspace(ws.id)?.closedTabs ?? [] { await Store.shared.deleteTranscript(tabID: closed.id) }
-        updateWorkspace(ws.id) {
-            $0.state = .archived
-            $0.closedTabs = nil
-        }
+        updateWorkspace(ws.id) { $0.state = .archived }
         if selectedWorkspaceID == ws.id {
             selectedWorkspaceID = nextSelectable(in: repo, after: ws.id)
+        }
+    }
+
+    /// Brings an archived workspace back where it left off: its worktree (or sandbox), uncommitted changes
+    /// and chats. If that fails it stays archived.
+    func restore(_ ws: Workspace) async {
+        guard ws.isArchived, !archiving.contains(ws.id), restoring.insert(ws.id).inserted else { return }
+        defer {
+            restoring.remove(ws.id)
+            creationSteps[ws.id] = nil
+        }
+        setCreationStep(ws.id, "Restoring…")
+        do {
+            if ws.isSandbox {
+                try await restoreRemote(ws)
+                let used = Set(state.workspaces.filter { !$0.isArchived && $0.id != ws.id }.map(\.portBase))
+                updateWorkspace(ws.id) {
+                    if used.contains($0.portBase) {
+                        $0.portBase = PortAllocator.allocate(used: used, in: PortAllocator.cloudRange)
+                    }
+                    $0.state = .ready
+                }
+                let model = model(for: ws.id)
+                model.resetForRestore()
+                selectedWorkspaceID = ws.id
+                await model.machineDidStart()
+            } else if let link = link(for: ws) {
+                link.settingUp.insert(ws.id)
+                defer { link.settingUp.remove(ws.id) }
+                try await link.restoreWorkspace(ws)
+                updateWorkspace(ws.id) { $0.state = .settingUp }
+                let model = model(for: ws.id)
+                model.resetForRestore()
+                selectedWorkspaceID = ws.id
+                setCreationStep(ws.id, "Running setup")
+                await model.loadConfigAsync()
+                await model.runSetup(keepExisting: true)
+                updateWorkspace(ws.id) { $0.state = .ready }
+                model.refreshDiff()
+            } else {
+                throw ServerError(code: .unavailable, message: "The server this workspace ran on isn't available.")
+            }
+        } catch {
+            alert = AppAlert(title: "Couldn't restore \(ws.displayTitle)", message: error.localizedDescription)
         }
     }
 
@@ -776,7 +818,7 @@ final class AppModel {
     }
 
     func deleteArchived(_ ws: Workspace) async {
-        guard ws.isArchived else { return }
+        guard ws.isArchived, !restoring.contains(ws.id) else { return }
         for tab in ws.tabs { await Store.shared.deleteTranscript(tabID: tab.id) }
         for closed in ws.closedTabs ?? [] { await Store.shared.deleteTranscript(tabID: closed.id) }
         if ws.isSandbox {

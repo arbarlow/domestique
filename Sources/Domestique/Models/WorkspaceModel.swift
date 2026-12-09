@@ -289,7 +289,7 @@ final class WorkspaceModel {
         let keep = !(isLast && isBlank)
         app.updateWorkspace(id) { w in
             let idx = w.tabs.firstIndex { $0.id == tabID } ?? 0
-            // The transcript stays, here or on the server, until the workspace is archived or deleted.
+            // The transcript stays, here or on the server, until the workspace is deleted.
             if keep, let tab = w.tabs.first(where: { $0.id == tabID }) {
                 var closed = w.closedTabs ?? []
                 closed.removeAll { $0.id == tabID }
@@ -478,13 +478,20 @@ final class WorkspaceModel {
         openLocally(path: path)
     }
 
-    func runSetup() async {
+    /// `keepExisting` leaves files the workspace already has alone instead of copying over them.
+    func runSetup(keepExisting: Bool = false) async {
         if supervisor == nil, let config { await makeSupervisor(config: config) }
         guard let supervisor, let repo, let config else { return }
         guard config.setupScript != nil || !config.copyFiles.isEmpty else { return }
+        var copyFiles = config.copyFiles
+        if keepExisting, let path = workspace?.path {
+            var missing: [String] = []
+            for file in copyFiles where !(await host.fileExists(path + "/" + file)) { missing.append(file) }
+            copyFiles = missing
+        }
         dockTab = .setup
         dockExpanded = true
-        await supervisor.runSetup(script: config.setupScript, copyFiles: config.copyFiles, from: repo.path)
+        await supervisor.runSetup(script: config.setupScript, copyFiles: copyFiles, from: repo.path)
     }
 
     func startDefaultStack() {
@@ -1126,6 +1133,13 @@ final class WorkspaceModel {
         supervisor?.stopProbing()
         for t in terminals { t.terminate() }
         terminals.removeAll()
+    }
+
+    /// Back from the archive: forget any run dock made while it was archived (its ports may have changed).
+    func resetForRestore() {
+        supervisor?.shutdownNow()
+        supervisor = nil
+        config = nil
     }
 
     func shutdownNow() {

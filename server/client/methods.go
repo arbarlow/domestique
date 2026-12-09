@@ -103,6 +103,16 @@ func (c *Client) ArchiveWorkspaceWith(ctx context.Context, req *domestiquev1.Arc
 	return r.GetWorkspace(), nil
 }
 
+// RestoreWorkspace brings an archived workspace back with its uncommitted changes and chats. Returns
+// once the worktree exists; use WaitWorkspace to wait for setup.
+func (c *Client) RestoreWorkspace(ctx context.Context, req *domestiquev1.RestoreWorkspace) (*domestiquev1.Workspace, error) {
+	r, err := c.Do(ctx, &domestiquev1.Request{Command: &domestiquev1.Request_RestoreWorkspace{RestoreWorkspace: req}})
+	if err != nil {
+		return nil, err
+	}
+	return r.GetWorkspace(), nil
+}
+
 // DeleteWorkspace forgets an archived workspace, its sessions and their transcripts (needs the
 // operate scope). Optionally deletes its local branch too.
 func (c *Client) DeleteWorkspace(ctx context.Context, id string, deleteBranch bool) error {

@@ -106,7 +106,7 @@ You own the network: Tailscale, a VPN, a reverse proxy, TLS. Server only does th
 | Scope | Allows |
 | --- | --- |
 | `read` | Subscriptions, lists, transcripts, diffs, files |
-| `trigger` | `read`, plus adding repositories, creating, importing and archiving workspaces, sessions, prompts, approvals |
+| `trigger` | `read`, plus adding repositories, creating, importing, archiving and restoring workspaces, sessions, prompts, approvals |
 | `operate` | `trigger`, plus removing repositories, deleting archived workspaces, and running processes (`domestique exec`, terminals) |
 | `admin` | Everything, including managing tokens and sandbox providers |
 

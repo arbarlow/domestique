@@ -4,6 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ChatView: View {
+    @Environment(AppModel.self) private var app
     let chat: ChatModel
     let workspaceModel: WorkspaceModel
     @State private var dropTargeted = false
@@ -16,7 +17,11 @@ struct ChatView: View {
                 .animation(.snappy(duration: 0.2), value: chat.trayTaskIDs)
             QueuedMessagesView(chat: chat)
                 .animation(.snappy(duration: 0.2), value: chat.queued.map(\.id))
-            ComposerView(chat: chat)
+            if let ws = workspaceModel.workspace, ws.isArchived || (ws.state == .creating && app.restoring.contains(ws.id)) {
+                ArchivedBar(workspace: ws)
+            } else {
+                ComposerView(chat: chat)
+            }
         }
         // The whole pane takes image drops. While one hovers, the hint covers the composer too, so
         // the text field's editor can't swallow the file as a pasted path.
@@ -29,6 +34,33 @@ struct ChatView: View {
             return true
         }
         .onAppear { chat.loadIfNeeded() }
+    }
+}
+
+/// Where the composer would be in an archived workspace: its chats can be read, and it can come back.
+private struct ArchivedBar: View {
+    @Environment(AppModel.self) private var app
+    let workspace: Workspace
+
+    var body: some View {
+        let restoring = app.restoring.contains(workspace.id)
+        HStack(spacing: 10) {
+            if restoring {
+                Spinner(size: 11)
+            } else {
+                Image(systemName: "archivebox").font(.system(size: 12)).foregroundStyle(Theme.text3)
+            }
+            Text(restoring ? "Restoring…" : "This workspace is archived. Restore it to keep working.")
+                .font(Theme.ui)
+                .foregroundStyle(Theme.text2)
+            Spacer(minLength: 8)
+            Button("Restore") { Task { await app.restore(workspace) } }
+                .buttonStyle(.soft)
+                .disabled(restoring)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { Hairline() }
     }
 }
 

@@ -228,6 +228,8 @@ struct WorkspaceRow: View {
     @AppStorage(SidebarDensity.storageKey) private var density: SidebarDensity = .comfortable
 
     private var isArchiving: Bool { app.archiving.contains(workspace.id) }
+    private var isRestoring: Bool { app.restoring.contains(workspace.id) }
+    private var showsRestore: Bool { hovering && workspace.isArchived && !isRestoring }
 
     /// Hovering an active, settled workspace swaps its trailing badge for an archive button.
     private var showsArchive: Bool {
@@ -244,7 +246,7 @@ struct WorkspaceRow: View {
         ) {
             HStack(alignment: comfortable ? .top : .center, spacing: 9) {
                 Group {
-                    if isArchiving {
+                    if isArchiving || isRestoring {
                         Spinner(size: 11)
                     } else {
                         WorkspaceGlyph(workspace: workspace, model: model)
@@ -264,6 +266,12 @@ struct WorkspaceRow: View {
             if showsArchive {
                 IconButton(symbol: "archivebox", help: "Archive \(workspace.name)", size: 11.5) {
                     Task { await app.archive(workspace) }
+                }
+                .padding(.trailing, 4)
+                .padding(.top, comfortable ? 3 : 0)
+            } else if showsRestore {
+                IconButton(symbol: "arrow.uturn.backward", help: "Restore \(workspace.name)", size: 11.5) {
+                    Task { await app.restore(workspace) }
                 }
                 .padding(.trailing, 4)
                 .padding(.top, comfortable ? 3 : 0)
@@ -288,8 +296,8 @@ struct WorkspaceRow: View {
                 ServerGlyph(name: server.machineName ?? "Server")
             }
             Spacer(minLength: 6)
-            if showsArchive {
-                // Reserves room for the archive button overlaid on top.
+            if showsArchive || showsRestore {
+                // Reserves room for the button overlaid on top.
                 Color.clear.frame(width: 18, height: 16)
             } else if let model, !model.diffFiles.isEmpty {
                 DiffCount(additions: model.diffStat.additions, deletions: model.diffStat.deletions)
@@ -300,6 +308,7 @@ struct WorkspaceRow: View {
     }
 
     private func title(_ model: WorkspaceModel?) -> String {
+        if isRestoring { return density == .comfortable ? workspace.displayTitle : "Restoring \(workspace.name)…" }
         if density == .comfortable, isArchiving || workspace.state == .creating || workspace.state == .settingUp {
             return workspace.name.capitalized
         }
@@ -355,6 +364,7 @@ private struct WorkspaceStatusLine: View {
 
     private var status: (String, Tone) {
         if archiving { return ("Archiving…", .live) }
+        if app.restoring.contains(workspace.id) { return (app.creationSteps[workspace.id] ?? "Restoring…", .live) }
         switch workspace.state {
         case .creating, .settingUp:
             return (app.creationSteps[workspace.id] ?? "Setting up…", .live)
@@ -846,7 +856,10 @@ struct WorkspaceContextMenu: View {
         }
         Divider()
         if workspace.isArchived {
+            Button("Restore") { Task { await app.restore(workspace) } }
+                .disabled(app.restoring.contains(workspace.id))
             Button("Delete permanently", role: .destructive) { Task { await app.deleteArchived(workspace) } }
+                .disabled(app.restoring.contains(workspace.id))
         } else {
             Button("Archive") { Task { await app.archive(workspace) } }
                 .disabled(app.archiving.contains(workspace.id))

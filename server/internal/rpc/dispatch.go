@@ -10,7 +10,7 @@ import (
 // Scopes are ordered: each one includes everything below it.
 //
 //	READ     watch: subscriptions, lists, transcripts, diffs, files
-//	TRIGGER  + create, import and archive workspaces, open sessions, prompt, approve, add repositories
+//	TRIGGER  + create, import, archive and restore workspaces, open sessions, prompt, approve, add repositories
 //	OPERATE  + remove repositories, delete workspaces, run processes (Subscribe{process} and its
 //	         input, resize and signal requests)
 //	ADMIN    + tokens, sandbox providers, saving MCP servers
@@ -43,7 +43,7 @@ func required(req *domestiquev1.Request) domestiquev1.TokenScope {
 		}
 		return domestiquev1.TokenScope_TOKEN_SCOPE_READ
 	case *domestiquev1.Request_AddRepository, *domestiquev1.Request_CreateWorkspace, *domestiquev1.Request_ArchiveWorkspace,
-		*domestiquev1.Request_ImportWorkspace,
+		*domestiquev1.Request_ImportWorkspace, *domestiquev1.Request_RestoreWorkspace,
 		*domestiquev1.Request_OpenSession, *domestiquev1.Request_CloseSession, *domestiquev1.Request_ReopenSession, *domestiquev1.Request_SendMessage,
 		*domestiquev1.Request_Interrupt, *domestiquev1.Request_RespondApproval, *domestiquev1.Request_AnswerQuestion,
 		*domestiquev1.Request_UpdateSession,
@@ -134,6 +134,12 @@ func (c *conn) execute(ctx context.Context, req *domestiquev1.Request) *domestiq
 		return &domestiquev1.Response{Result: &domestiquev1.Response_Workspace{Workspace: ws}}
 	case *domestiquev1.Request_ArchiveWorkspace:
 		ws, err := server.ArchiveWorkspace(ctx, cmd.ArchiveWorkspace)
+		if err != nil {
+			return fromError(err)
+		}
+		return &domestiquev1.Response{Result: &domestiquev1.Response_Workspace{Workspace: ws}}
+	case *domestiquev1.Request_RestoreWorkspace:
+		ws, err := server.RestoreWorkspace(ctx, cmd.RestoreWorkspace)
 		if err != nil {
 			return fromError(err)
 		}

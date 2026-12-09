@@ -595,23 +595,36 @@ func (c *Server) provision(ctx context.Context, wsID string, repo *domestiquev1.
 		w.BaseCommit = sha
 		w.State = domestiquev1.WorkspaceState_WORKSPACE_STATE_SETTING_UP
 	})
+	if err := c.setUp(ctx, wsID, skipScript, false); err != nil {
+		return err
+	}
+	c.updateWorkspace(wsID, func(w *domestiquev1.Workspace) { w.State = domestiquev1.WorkspaceState_WORKSPACE_STATE_READY })
+	return nil
+}
+
+// setUp copies [setup].copy files (with keepExisting, only ones the worktree doesn't have) and runs
+// [setup].script unless skipped.
+func (c *Server) setUp(ctx context.Context, wsID string, skipScript, keepExisting bool) error {
+	ws, repo, err := c.workspaceAndRepo(wsID)
+	if err != nil {
+		return err
+	}
 	cfg, err := loadRepoConfig(ws.Path)
 	if err != nil {
 		return fmt.Errorf("domestique.toml: %w", err)
 	}
 	for _, f := range cfg.Setup.Copy {
-		copyIfExists(filepath.Join(repo.Path, f), filepath.Join(ws.Path, f))
+		dst := filepath.Join(ws.Path, f)
+		if _, err := os.Lstat(dst); err == nil && keepExisting {
+			continue
+		}
+		copyIfExists(filepath.Join(repo.Path, f), dst)
 	}
 	if !skipScript && strings.TrimSpace(cfg.Setup.Script) != "" {
-		ws, repo, err := c.workspaceAndRepo(wsID)
-		if err != nil {
-			return err
-		}
 		if err := runScript(ctx, ws.Path, cfg.Setup.Script, workspaceEnv(ws, repo)); err != nil {
 			return fmt.Errorf("setup script: %w", err)
 		}
 	}
-	c.updateWorkspace(wsID, func(w *domestiquev1.Workspace) { w.State = domestiquev1.WorkspaceState_WORKSPACE_STATE_READY })
 	return nil
 }
 
@@ -646,8 +659,8 @@ func copyIfExists(src, dst string) {
 	_ = os.WriteFile(dst, data, 0o644)
 }
 
-// ArchiveWorkspace stops its sessions, runs the archive script (unless skipped) and removes the
-// worktree.
+// ArchiveWorkspace stops its sessions, runs the archive script (unless skipped), saves uncommitted
+// changes and removes the worktree. RestoreWorkspace brings it all back.
 func (c *Server) ArchiveWorkspace(ctx context.Context, req *domestiquev1.ArchiveWorkspace) (*domestiquev1.Workspace, error) {
 	id, deleteBranch := req.WorkspaceId, req.DeleteBranch
 	ws, repo, err := c.workspaceAndRepo(id)
@@ -664,6 +677,9 @@ func (c *Server) ArchiveWorkspace(ctx context.Context, req *domestiquev1.Archive
 			c.log.Warn("archive script failed", "workspace", ws.Name, "err", err)
 		}
 	}
+	if err := git.SaveArchive(ctx, repo.Path, ws.Path, id); err != nil {
+		return nil, fmt.Errorf("couldn't save uncommitted changes, so nothing was removed: %w", err)
+	}
 	if err := git.RemoveWorktree(ctx, repo.Path, ws.Path, true); err != nil {
 		return nil, err
 	}
@@ -673,9 +689,64 @@ func (c *Server) ArchiveWorkspace(ctx context.Context, req *domestiquev1.Archive
 		}
 	}
 	c.updateWorkspace(id, func(w *domestiquev1.Workspace) { w.State = domestiquev1.WorkspaceState_WORKSPACE_STATE_ARCHIVED })
-	// An archived workspace can't reopen anything, so closed chats end here.
-	if err := c.store.DeleteClosedSessions(id); err != nil {
-		c.log.Warn("delete closed sessions failed", "workspace", ws.Name, "err", err)
+	return c.Workspace(id)
+}
+
+// RestoreWorkspace brings an archived workspace back: its worktree at the same path (so agents can
+// resume their sessions), uncommitted changes and chats. It returns once the worktree exists; setup
+// then runs in the background unless skipped. If the worktree can't be recreated, the workspace stays
+// archived.
+func (c *Server) RestoreWorkspace(ctx context.Context, req *domestiquev1.RestoreWorkspace) (*domestiquev1.Workspace, error) {
+	// A client going away mustn't leave it half restored.
+	ctx = context.WithoutCancel(ctx)
+	id := req.WorkspaceId
+	ws, repo, err := c.workspaceAndRepo(id)
+	if err != nil {
+		return nil, err
+	}
+	// Claims the workspace, so a second restore (from another client, say) is refused.
+	claimed := false
+	c.updateWorkspace(id, func(w *domestiquev1.Workspace) {
+		if w.State != domestiquev1.WorkspaceState_WORKSPACE_STATE_ARCHIVED {
+			return
+		}
+		claimed = true
+		w.State = domestiquev1.WorkspaceState_WORKSPACE_STATE_CREATING
+		w.Failure = ""
+		// Its ports were up for grabs while it was archived.
+		used := map[int32]bool{}
+		for _, o := range c.workspaces {
+			if o.Id != id && o.State != domestiquev1.WorkspaceState_WORKSPACE_STATE_ARCHIVED {
+				used[o.PortBase] = true
+			}
+		}
+		if w.PortBase == 0 || used[w.PortBase] {
+			w.PortBase = allocatePorts(used, c.opts.PortStart, c.opts.PortEnd)
+		}
+	})
+	if !claimed {
+		return nil, fmt.Errorf("%w: the workspace isn't archived", ErrPrecondition)
+	}
+	if err := git.RestoreArchive(ctx, repo.Path, ws.Path, ws.Branch, id); err != nil {
+		c.updateWorkspace(id, func(w *domestiquev1.Workspace) { w.State = domestiquev1.WorkspaceState_WORKSPACE_STATE_ARCHIVED })
+		return nil, err
+	}
+	c.updateWorkspace(id, func(w *domestiquev1.Workspace) { w.State = domestiquev1.WorkspaceState_WORKSPACE_STATE_SETTING_UP })
+	finish := func() {
+		// The work is back either way, so failing setup doesn't fail the workspace.
+		if err := c.setUp(ctx, id, req.SkipSetup, true); err != nil {
+			c.log.Warn("setup after restoring failed", "workspace", ws.Name, "err", err)
+		}
+		c.updateWorkspace(id, func(w *domestiquev1.Workspace) { w.State = domestiquev1.WorkspaceState_WORKSPACE_STATE_READY })
+	}
+	if req.SkipSetup {
+		finish()
+	} else {
+		c.wg.Add(1)
+		go func() {
+			defer c.wg.Done()
+			finish()
+		}()
 	}
 	return c.Workspace(id)
 }
@@ -726,6 +797,11 @@ func (c *Server) DeleteWorkspace(ctx context.Context, id string, deleteBranch bo
 	c.mu.Unlock()
 	if err != nil {
 		return err
+	}
+	if repoPath != "" {
+		if err := git.DeleteArchive(ctx, repoPath, id); err != nil {
+			c.log.Warn("delete archived changes failed", "workspace", w.Name, "err", err)
+		}
 	}
 	if deleteBranch && repoPath != "" && w.Branch != "" {
 		if err := git.DeleteBranch(ctx, repoPath, w.Branch); err != nil {

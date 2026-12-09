@@ -219,6 +219,18 @@ extension AppModel {
         await cloud.poll(h.machineID)
     }
 
+    /// Restore: start the archived workspace's sandbox again. Its disk, and so everything on it, was kept.
+    func restoreRemote(_ ws: Workspace) async throws {
+        guard let h = ws.host else { return }
+        let host = cloud.host(h.machineID)
+        cloud.observe(host)
+        await cloud.poll(h.machineID)
+        if cloud.status[h.machineID]?.phase == .gone {
+            throw HostError("Its boat.dev sandbox no longer exists. Stopped sandboxes are kept for 14 days.")
+        }
+        try await host.prepare()
+    }
+
     /// Delete permanently: the sandbox and its snapshots go too.
     func deleteRemote(_ ws: Workspace) async {
         guard let h = ws.host else { return }

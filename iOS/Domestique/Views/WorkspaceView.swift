@@ -12,10 +12,12 @@ struct WorkspaceView: View {
     @State private var showRun = false
     @State private var error: String?
     @State private var confirmArchive = false
+    @State private var restoring = false
     @Environment(\.dismiss) private var dismiss
 
     private var workspace: Proto_Workspace? { server.workspaces[workspaceID] }
     private var sessions: [Proto_Session] { server.sessions(in: workspaceID) }
+    private var isArchived: Bool { workspace?.state == .archived }
     private var current: Proto_Session? {
         sessions.first { $0.id == selected } ?? sessions.first
     }
@@ -23,7 +25,7 @@ struct WorkspaceView: View {
     var body: some View {
         Group {
             if let session = current {
-                ChatView(chat: server.chat(for: session.id), canWrite: server.canTrigger) { provider, model in
+                ChatView(chat: server.chat(for: session.id), canWrite: server.canTrigger && !isArchived && !restoring) { provider, model in
                     switchProvider(of: session, to: provider, model: model)
                 }
                 .id(session.id)
@@ -39,11 +41,14 @@ struct WorkspaceView: View {
                 } description: {
                     Text(workspace?.stateLabel ?? "Start a chat with an agent in this workspace.")
                 } actions: {
-                    if server.canTrigger {
+                    if server.canTrigger, !isArchived {
                         Button("New chat") { newChat() }
                     }
                 }
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isArchived || restoring { archivedBar }
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -71,6 +76,7 @@ struct WorkspaceView: View {
                         Link(destination: url) { Label("Open PR #\(workspace!.prNumber)", systemImage: "arrow.triangle.pull") }
                     }
                 }
+                .disabled(isArchived || restoring)
             }
         }
         .sheet(isPresented: $showDiff) {
@@ -98,12 +104,41 @@ struct WorkspaceView: View {
                 }
             }
         } message: {
-            Text("The worktree is removed on \(server.name). The branch stays.")
+            Text("The worktree is removed on \(server.name). You can restore it later, uncommitted changes included.")
         }
         .alert("Something went wrong", isPresented: .constant(error != nil)) {
             Button("OK") { error = nil }
         } message: {
             Text(error ?? "")
+        }
+    }
+
+    private var archivedBar: some View {
+        HStack(spacing: 12) {
+            Label(restoring ? "Restoring…" : "Archived", systemImage: "archivebox")
+                .font(.subheadline)
+                .foregroundStyle(Palette.text2)
+            Spacer()
+            if restoring {
+                ProgressView()
+            } else if server.canTrigger {
+                Button("Restore", action: restore).buttonStyle(.bordered)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Palette.canvas)
+    }
+
+    private func restore() {
+        restoring = true
+        Task {
+            defer { restoring = false }
+            do {
+                try await server.restore(workspaceID)
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 

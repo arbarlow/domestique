@@ -736,6 +736,23 @@ final class ServerLink {
         _ = try await c.archiveWorkspace(req)
     }
 
+    /// Brings an archived workspace's worktree back. The app runs setup, so its output shows in the dock:
+    /// keep the workspace in `settingUp` meanwhile.
+    func restoreWorkspace(_ ws: Workspace) async throws {
+        let c = try await ready()
+        var req = Proto_RestoreWorkspace()
+        req.workspaceID = ws.id.protoID
+        req.skipSetup = true
+        do {
+            // Applied now rather than when the event arrives: its ports may have changed.
+            upsertWorkspace(try await c.restoreWorkspace(req), sessions: nil)
+        } catch let e as ServerError where e.code == .unimplemented {
+            throw ServerError(
+                code: .unimplemented,
+                message: "\(displayName) runs an older Domestique server that can't restore workspaces. Update it and try again.")
+        }
+    }
+
     func deleteWorkspace(_ ws: Workspace) async throws {
         let c = try await ready()
         var req = Proto_DeleteWorkspace()

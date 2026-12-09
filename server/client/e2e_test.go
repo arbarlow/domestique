@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -827,8 +828,149 @@ func TestCloseKeepingHistoryThenReopen(t *testing.T) {
 	if _, err := c.ArchiveWorkspaceWith(cx, &domestiquev1.ArchiveWorkspace{WorkspaceId: ws.Id, SkipArchiveScript: true}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.ReopenSession(cx, id); client.Code(err) != domestiquev1.ErrorCode_ERROR_CODE_NOT_FOUND {
-		t.Fatalf("closed session survived archiving: %v", err)
+	if _, err := c.ReopenSession(cx, id); client.Code(err) != domestiquev1.ErrorCode_ERROR_CODE_FAILED_PRECONDITION {
+		t.Fatalf("reopening a chat in an archived workspace: %v", err)
+	}
+	// Restoring the workspace makes its closed chats reopenable again.
+	if _, err := c.RestoreWorkspace(cx, &domestiquev1.RestoreWorkspace{WorkspaceId: ws.Id, SkipSetup: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.ReopenSession(cx, id); err != nil {
+		t.Fatalf("closed session didn't survive archiving: %v", err)
+	}
+}
+
+func TestRestoreWorkspace(t *testing.T) {
+	e := newEnv(t)
+	c := e.dial()
+	cx := ctx(t)
+	ws, session := setup(t, e, c)
+	if _, err := c.Prompt(cx, session.Id, "hello", client.PromptOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	restore := func() (*domestiquev1.Workspace, error) {
+		if _, err := c.RestoreWorkspace(cx, &domestiquev1.RestoreWorkspace{WorkspaceId: ws.Id}); err != nil {
+			return nil, err
+		}
+		return c.WaitWorkspace(cx, ws.Id)
+	}
+	if _, err := restore(); client.Code(err) != domestiquev1.ErrorCode_ERROR_CODE_FAILED_PRECONDITION {
+		t.Fatalf("restoring a live workspace: %v", err)
+	}
+
+	// A commit, then uncommitted work of every kind: edited, deleted, staged, untracked, and a
+	// [setup].copy file that differs from the main checkout's.
+	write := func(name, text string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(ws.Path, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("committed.txt", "one\n")
+	write("doomed.txt", "bye\n")
+	git(t, ws.Path, "add", "committed.txt", "doomed.txt")
+	git(t, ws.Path, "commit", "-m", "work")
+	head := git(t, ws.Path, "rev-parse", "HEAD")
+	write("committed.txt", "two\n")
+	os.Remove(filepath.Join(ws.Path, "doomed.txt"))
+	write("staged.txt", "staged\n")
+	git(t, ws.Path, "add", "staged.txt")
+	write("untracked.txt", "untracked\n")
+	write(".env", "SECRET=mine\n")
+	check := func() {
+		t.Helper()
+		for name, want := range map[string]string{
+			"committed.txt": "two\n", "staged.txt": "staged\n", "untracked.txt": "untracked\n", ".env": "SECRET=mine\n",
+		} {
+			if got, err := os.ReadFile(filepath.Join(ws.Path, name)); string(got) != want {
+				t.Fatalf("%s = %q, %v", name, got, err)
+			}
+		}
+		if _, err := os.Stat(filepath.Join(ws.Path, "doomed.txt")); !os.IsNotExist(err) {
+			t.Fatalf("deleted file came back: %v", err)
+		}
+		if got := git(t, ws.Path, "symbolic-ref", "--short", "HEAD"); got != ws.Branch {
+			t.Fatalf("on %s, want %s", got, ws.Branch)
+		}
+	}
+
+	// Even with the branch deleted, everything comes back.
+	if _, err := c.ArchiveWorkspace(cx, ws.Id, true); err != nil {
+		t.Fatal(err)
+	}
+	// Survives a restart, and another workspace taking its ports.
+	e.stop()
+	e.start()
+	c = e.dial()
+	other, err := c.CreateWorkspace(cx, &domestiquev1.CreateWorkspace{RepositoryId: ws.RepositoryId})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.WaitWorkspace(cx, other.Id); err != nil {
+		t.Fatal(err)
+	}
+	back, err := restore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.Path != ws.Path || back.PortBase == other.PortBase {
+		t.Fatalf("restored = %v, other = %v", back, other)
+	}
+	check()
+	if got := git(t, ws.Path, "rev-parse", "HEAD"); got != head {
+		t.Fatalf("HEAD = %s, want %s", got, head)
+	}
+	if port, _ := os.ReadFile(filepath.Join(ws.Path, ".port")); strings.TrimSpace(string(port)) != strconv.Itoa(int(back.PortBase)) {
+		t.Fatalf("setup didn't run again: .port = %q", port)
+	}
+	if refs := git(t, e.repoPath, "for-each-ref", "refs/domestique"); refs != "" {
+		t.Fatalf("saved changes left behind: %s", refs)
+	}
+	if _, err := c.Prompt(cx, session.Id, "again", client.PromptOptions{}); err != nil {
+		t.Fatalf("chat doesn't work after restoring: %v", err)
+	}
+
+	// The branch can't be checked out twice: the workspace stays archived, and restores later.
+	if _, err := c.ArchiveWorkspace(cx, ws.Id, false); err != nil {
+		t.Fatal(err)
+	}
+	git(t, e.repoPath, "checkout", ws.Branch)
+	if _, err := restore(); err == nil {
+		t.Fatal("restored a branch that's checked out elsewhere")
+	}
+	all, err := c.Workspaces(cx, "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range all {
+		if w.Id == ws.Id && w.State != domestiquev1.WorkspaceState_WORKSPACE_STATE_ARCHIVED {
+			t.Fatalf("state after a failed restore = %v", w.State)
+		}
+	}
+	// The branch moves on meanwhile: changes land on top of it, with conflicts left to resolve.
+	os.WriteFile(filepath.Join(e.repoPath, "committed.txt"), []byte("three\n"), 0o644)
+	git(t, e.repoPath, "commit", "-am", "moved on")
+	git(t, e.repoPath, "checkout", "main")
+	if _, err := restore(); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(filepath.Join(ws.Path, "committed.txt"))
+	if !strings.Contains(string(got), "two\n") || !strings.Contains(string(got), "three\n") {
+		t.Fatalf("conflicting change lost: %q", got)
+	}
+	if u, _ := os.ReadFile(filepath.Join(ws.Path, "untracked.txt")); string(u) != "untracked\n" {
+		t.Fatalf("untracked.txt = %q", u)
+	}
+
+	// Deleting for good drops the saved changes too.
+	if _, err := c.ArchiveWorkspace(cx, ws.Id, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.DeleteWorkspace(cx, ws.Id, true); err != nil {
+		t.Fatal(err)
+	}
+	if refs := git(t, e.repoPath, "for-each-ref", "refs/domestique"); refs != "" {
+		t.Fatalf("saved changes left behind: %s", refs)
 	}
 }
 

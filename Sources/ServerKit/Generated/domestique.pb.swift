@@ -1364,6 +1364,14 @@ public nonisolated struct Proto_Request: Sendable {
     set {command = .importWorkspace(newValue)}
   }
 
+  public var restoreWorkspace: Proto_RestoreWorkspace {
+    get {
+      if case .restoreWorkspace(let v)? = command {return v}
+      return Proto_RestoreWorkspace()
+    }
+    set {command = .restoreWorkspace(newValue)}
+  }
+
   public var openSession: Proto_OpenSession {
     get {
       if case .openSession(let v)? = command {return v}
@@ -1670,6 +1678,7 @@ public nonisolated struct Proto_Request: Sendable {
     case archiveWorkspace(Proto_ArchiveWorkspace)
     case deleteWorkspace(Proto_DeleteWorkspace)
     case importWorkspace(Proto_ImportWorkspace)
+    case restoreWorkspace(Proto_RestoreWorkspace)
     case openSession(Proto_OpenSession)
     case closeSession(Proto_CloseSession)
     case sendMessage(Proto_SendMessage)
@@ -2880,6 +2889,8 @@ public nonisolated struct Proto_CreateWorkspace: Sendable {
   fileprivate var _session: Proto_OpenSession? = nil
 }
 
+/// Removes the workspace's worktree. Its uncommitted changes (ignored files aside) and chats are kept
+/// for RestoreWorkspace.
 public nonisolated struct Proto_ArchiveWorkspace: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2898,7 +2909,24 @@ public nonisolated struct Proto_ArchiveWorkspace: Sendable {
   public init() {}
 }
 
-/// Forgets an archived workspace: its sessions and transcripts are deleted.
+/// Brings an archived workspace back: its worktree, uncommitted changes and chats. Answers once the
+/// worktree exists; the workspace is READY when setup is done. On an error it stays archived.
+public nonisolated struct Proto_RestoreWorkspace: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var workspaceID: String = String()
+
+  /// Don't run domestique.toml's [setup] script (the client runs it itself).
+  public var skipSetup: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Forgets an archived workspace: its sessions, transcripts and saved changes are deleted.
 public nonisolated struct Proto_DeleteWorkspace: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3041,7 +3069,7 @@ public nonisolated struct Proto_CloseSession: Sendable {
   public var sessionID: String = String()
 
   /// Keep the transcript so ReopenSession can bring the session back. It's kept until the workspace
-  /// is archived or deleted. Otherwise the session and its history are deleted.
+  /// is deleted. Otherwise the session and its history are deleted.
   public var keepHistory: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5324,7 +5352,7 @@ nonisolated extension Proto_Gap: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}idempotency_key\0\u{4}\u{8}get_server_info\0\u{1}subscribe\0\u{1}unsubscribe\0\u{4}\u{8}list_repositories\0\u{3}add_repository\0\u{3}remove_repository\0\u{4}\u{8}list_workspaces\0\u{3}create_workspace\0\u{3}archive_workspace\0\u{3}delete_workspace\0\u{3}import_workspace\0\u{4}\u{6}open_session\0\u{3}close_session\0\u{3}send_message\0\u{1}interrupt\0\u{3}respond_approval\0\u{3}answer_question\0\u{3}update_session\0\u{3}list_models\0\u{3}get_transcript\0\u{3}reopen_session\0\u{3}process_input\0\u{3}resize_process\0\u{3}signal_process\0\u{4}\u{8}get_diff\0\u{3}list_files\0\u{3}read_file\0\u{4}\u{12}list_sandbox_providers\0\u{3}save_sandbox_provider\0\u{3}remove_sandbox_provider\0\u{3}list_sandboxes\0\u{3}get_sandbox\0\u{3}create_sandbox\0\u{3}change_sandbox\0\u{3}open_sandbox_access\0\u{4}\u{3}create_token\0\u{3}list_tokens\0\u{3}revoke_token\0\u{4}\u{8}list_mcp_servers\0\u{3}save_mcp_server\0\u{3}remove_mcp_server\0\u{3}resolve_mcp_config\0\u{4}\u{7}call_agent_tool\0\u{3}complete_client_action\0\u{3}save_todos\0\u{3}get_artifact\0\u{3}remove_artifact\0\u{c}F\u{1}\u{a}\u{c}Y\u{1}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}idempotency_key\0\u{4}\u{8}get_server_info\0\u{1}subscribe\0\u{1}unsubscribe\0\u{4}\u{8}list_repositories\0\u{3}add_repository\0\u{3}remove_repository\0\u{4}\u{8}list_workspaces\0\u{3}create_workspace\0\u{3}archive_workspace\0\u{3}delete_workspace\0\u{3}import_workspace\0\u{3}restore_workspace\0\u{4}\u{5}open_session\0\u{3}close_session\0\u{3}send_message\0\u{1}interrupt\0\u{3}respond_approval\0\u{3}answer_question\0\u{3}update_session\0\u{3}list_models\0\u{3}get_transcript\0\u{3}reopen_session\0\u{3}process_input\0\u{3}resize_process\0\u{3}signal_process\0\u{4}\u{8}get_diff\0\u{3}list_files\0\u{3}read_file\0\u{4}\u{12}list_sandbox_providers\0\u{3}save_sandbox_provider\0\u{3}remove_sandbox_provider\0\u{3}list_sandboxes\0\u{3}get_sandbox\0\u{3}create_sandbox\0\u{3}change_sandbox\0\u{3}open_sandbox_access\0\u{4}\u{3}create_token\0\u{3}list_tokens\0\u{3}revoke_token\0\u{4}\u{8}list_mcp_servers\0\u{3}save_mcp_server\0\u{3}remove_mcp_server\0\u{3}resolve_mcp_config\0\u{4}\u{7}call_agent_tool\0\u{3}complete_client_action\0\u{3}save_todos\0\u{3}get_artifact\0\u{3}remove_artifact\0\u{c}F\u{1}\u{a}\u{c}Y\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5475,6 +5503,19 @@ nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.command = .importWorkspace(v)
+        }
+      }()
+      case 35: try {
+        var v: Proto_RestoreWorkspace?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .restoreWorkspace(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .restoreWorkspace(v)
         }
       }()
       case 40: try {
@@ -6005,6 +6046,10 @@ nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .importWorkspace?: try {
       guard case .importWorkspace(let v)? = self.command else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
+    }()
+    case .restoreWorkspace?: try {
+      guard case .restoreWorkspace(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
     }()
     case .openSession?: try {
       guard case .openSession(let v)? = self.command else { preconditionFailure() }
@@ -8490,6 +8535,41 @@ nonisolated extension Proto_ArchiveWorkspace: SwiftProtobuf.Message, SwiftProtob
     if lhs.workspaceID != rhs.workspaceID {return false}
     if lhs.deleteBranch != rhs.deleteBranch {return false}
     if lhs.skipArchiveScript != rhs.skipArchiveScript {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_RestoreWorkspace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RestoreWorkspace"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}workspace_id\0\u{3}skip_setup\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.workspaceID) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.skipSetup) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.workspaceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.workspaceID, fieldNumber: 1)
+    }
+    if self.skipSetup != false {
+      try visitor.visitSingularBoolField(value: self.skipSetup, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_RestoreWorkspace, rhs: Proto_RestoreWorkspace) -> Bool {
+    if lhs.workspaceID != rhs.workspaceID {return false}
+    if lhs.skipSetup != rhs.skipSetup {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

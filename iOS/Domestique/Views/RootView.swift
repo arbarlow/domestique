@@ -146,9 +146,13 @@ private struct ProjectSection: View {
     let showsServer: Bool
     let isStarting: Bool
     let newWorkspace: () -> Void
+    @State private var showArchived = false
 
     private var workspaces: [Proto_Workspace] {
         server.activeWorkspaces.filter { $0.repositoryID == repo.id }
+    }
+    private var archived: [Proto_Workspace] {
+        server.archivedWorkspaces.filter { $0.repositoryID == repo.id }
     }
 
     var body: some View {
@@ -166,6 +170,20 @@ private struct ProjectSection: View {
                         .tint(.gray)
                     }
                 }
+            }
+            if !archived.isEmpty {
+                // Opening one shows its chats, with a button to restore it.
+                DisclosureGroup(isExpanded: $showArchived) {
+                    ForEach(archived, id: \.id) { ws in
+                        NavigationLink(value: Route.workspace(server: server.id, id: ws.id)) {
+                            WorkspaceRow(server: server, workspace: ws)
+                        }
+                        .listRowBackground(Palette.canvas)
+                    }
+                } label: {
+                    Text("Archived (\(archived.count))").font(.subheadline).foregroundStyle(Palette.text2)
+                }
+                .listRowBackground(Palette.canvas)
             }
         } header: {
             HStack(spacing: 8) {

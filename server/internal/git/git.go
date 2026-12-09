@@ -52,10 +52,14 @@ type result struct {
 }
 
 func run(ctx context.Context, dir string, args ...string) (result, error) {
+	return runEnv(ctx, dir, nil, args...)
+}
+
+func runEnv(ctx context.Context, dir string, env []string, args ...string) (result, error) {
 	full := append([]string{"-c", "core.quotePath=false", "-c", "color.ui=false"}, args...)
 	cmd := exec.CommandContext(ctx, "git", full...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), quietEnv...)
+	cmd.Env = append(append(os.Environ(), quietEnv...), env...)
 	var out, errb bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &errb
@@ -74,7 +78,11 @@ func run(ctx context.Context, dir string, args ...string) (result, error) {
 
 // Run runs git and fails on a non-zero exit.
 func Run(ctx context.Context, dir string, args ...string) (string, error) {
-	r, err := run(ctx, dir, args...)
+	return checked(ctx, dir, nil, args...)
+}
+
+func checked(ctx context.Context, dir string, env []string, args ...string) (string, error) {
+	r, err := runEnv(ctx, dir, env, args...)
 	if err != nil {
 		return "", err
 	}
@@ -86,6 +94,11 @@ func Run(ctx context.Context, dir string, args ...string) (string, error) {
 
 func output(ctx context.Context, dir string, args ...string) (string, error) {
 	s, err := Run(ctx, dir, args...)
+	return strings.TrimSpace(s), err
+}
+
+func outputEnv(ctx context.Context, dir string, env []string, args ...string) (string, error) {
+	s, err := checked(ctx, dir, env, args...)
 	return strings.TrimSpace(s), err
 }
 

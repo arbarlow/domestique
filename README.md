@@ -46,6 +46,8 @@ That means:
 
 Every workspace is an isolated **git worktree** branched from a freshly fetched `origin/<default-branch>`. Run five agents on five tasks in the same repo without them stepping on each other or on your main checkout.
 
+Archive a workspace when you're done with it. To bring it back, choose **Show archived** in the project's menu (or find it with <kbd>⌘</kbd><kbd>K</kbd>) and restore it: the branch, uncommitted changes and chats return where you left them. Files git ignores aren't kept; setup runs again to recreate them.
+
 ### 🤖 Claude Code and Codex, on your own subscriptions
 
 Domestique drives the **unmodified `claude` and `codex` CLIs** you already have installed and logged in. There are no API keys and no proxy. Your existing Claude and ChatGPT plans just work.
@@ -79,7 +81,7 @@ Run a workspace on a cloud sandbox instead of this Mac. Pick **This Mac** or **b
 - Claude Code, Codex, setup scripts, the run stack and terminals all run **on the sandbox**, over one multiplexed SSH connection per machine. Diffs, files and shipping work the same as local workspaces.
 - **Ports are forwarded automatically**: anything the stack or the agent listens on shows up at the same `localhost` port on your Mac, so **Open :port** just works. You can also copy a private or public HTTPS URL for any port.
 - The header badge shows machine status and auto-stop time, with actions to open the desktop (60fps, in your browser), extend or disable auto-stop, stop or start the machine, and copy the SSH command. A stopped sandbox doesn't bill, and it restarts by itself when you send a message, run the stack or open a terminal.
-- Archiving a workspace stops its sandbox, which is kept for 14 days. Deleting the workspace deletes the sandbox.
+- Archiving a workspace stops its sandbox, which is kept for 14 days; until then you can restore it. Deleting the workspace deletes the sandbox.
 
 Setup: sign in once with `boat login` (Domestique reuses the CLI's login), or paste an API key in **Settings → Cloud**. Agents in sandboxes use the Claude/ChatGPT accounts you connect on boat.dev's **Agents & Proxying** page. If boat.dev's GitHub app can't access a repo, Domestique can give the sandbox your `gh` token (Settings → Cloud).
 
@@ -94,7 +96,7 @@ A native SwiftUI iPhone app (iOS 26) for your [servers](server/README.md). Add a
 (`domestique token create --name iphone --scope operate`), then:
 
 - See every workspace on every server, with the ones waiting on you first
-- Start a workspace with a first prompt, open more Claude or Codex chats, archive when done
+- Start a workspace with a first prompt, open more Claude or Codex chats, archive when done, restore if you need it again
 - Follow chats live, steer or queue follow-ups, stop a turn, approve or deny, answer questions
 - Switch model, effort and permission mode, and read the workspace's diff
 

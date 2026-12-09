@@ -32,6 +32,7 @@ Commands:
   new REPO [--name N] [--base B] [--prompt P] [--provider claude|codex] [--mode bypass|auto|ask]
                                          create a workspace (waits until it's ready)
   archive WORKSPACE [--delete-branch]
+  restore WORKSPACE                      bring an archived workspace back (waits until it's ready)
   sessions [WORKSPACE]                     list sessions (chat tabs)
   open WORKSPACE [--provider P] [--mode M] [--model M]
                                          open a session and print its id
@@ -132,6 +133,22 @@ func ctl(args []string) error {
 		}
 		_, err = c.ArchiveWorkspace(ctx, ws.Id, *del)
 		return err
+	case "restore":
+		if len(cargs) != 1 {
+			return errors.New("usage: restore WORKSPACE")
+		}
+		ws, err := findWorkspace(ctx, c, cargs[0])
+		if err != nil {
+			return err
+		}
+		if _, err := c.RestoreWorkspace(ctx, &domestiquev1.RestoreWorkspace{WorkspaceId: ws.Id}); err != nil {
+			return err
+		}
+		ws, err = c.WaitWorkspace(ctx, ws.Id)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%s\t%s\t%s\n", ws.Id, ws.Name, ws.Path)
 	case "sessions":
 		wsID := ""
 		if len(cargs) > 0 {

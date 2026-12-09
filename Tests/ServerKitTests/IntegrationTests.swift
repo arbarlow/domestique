@@ -215,6 +215,12 @@ struct IntegrationTests {
         archive.workspaceID = ws.id
         let archived = try await c.archiveWorkspace(archive)
         #expect(archived.state == .archived)
+        var restore = Proto_RestoreWorkspace()
+        restore.workspaceID = ws.id
+        restore.skipSetup = true
+        let restored = try await c.restoreWorkspace(restore)
+        #expect(restored.state == .ready && restored.path == ws.path)
+        _ = try await c.archiveWorkspace(archive)
         var delete = Proto_DeleteWorkspace()
         delete.workspaceID = ws.id
         try await c.deleteWorkspace(delete)

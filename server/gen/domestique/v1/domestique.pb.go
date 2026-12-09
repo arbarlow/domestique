@@ -1839,6 +1839,7 @@ type Request struct {
 	//	*Request_ArchiveWorkspace
 	//	*Request_DeleteWorkspace
 	//	*Request_ImportWorkspace
+	//	*Request_RestoreWorkspace
 	//	*Request_OpenSession
 	//	*Request_CloseSession
 	//	*Request_SendMessage
@@ -2025,6 +2026,15 @@ func (x *Request) GetImportWorkspace() *ImportWorkspace {
 	if x != nil {
 		if x, ok := x.Command.(*Request_ImportWorkspace); ok {
 			return x.ImportWorkspace
+		}
+	}
+	return nil
+}
+
+func (x *Request) GetRestoreWorkspace() *RestoreWorkspace {
+	if x != nil {
+		if x, ok := x.Command.(*Request_RestoreWorkspace); ok {
+			return x.RestoreWorkspace
 		}
 	}
 	return nil
@@ -2402,6 +2412,10 @@ type Request_ImportWorkspace struct {
 	ImportWorkspace *ImportWorkspace `protobuf:"bytes,34,opt,name=import_workspace,json=importWorkspace,proto3,oneof"`
 }
 
+type Request_RestoreWorkspace struct {
+	RestoreWorkspace *RestoreWorkspace `protobuf:"bytes,35,opt,name=restore_workspace,json=restoreWorkspace,proto3,oneof"`
+}
+
 type Request_OpenSession struct {
 	OpenSession *OpenSession `protobuf:"bytes,40,opt,name=open_session,json=openSession,proto3,oneof"`
 }
@@ -2571,6 +2585,8 @@ func (*Request_ArchiveWorkspace) isRequest_Command() {}
 func (*Request_DeleteWorkspace) isRequest_Command() {}
 
 func (*Request_ImportWorkspace) isRequest_Command() {}
+
+func (*Request_RestoreWorkspace) isRequest_Command() {}
 
 func (*Request_OpenSession) isRequest_Command() {}
 
@@ -5558,6 +5574,8 @@ func (x *CreateWorkspace) GetSkipSetup() bool {
 	return false
 }
 
+// Removes the workspace's worktree. Its uncommitted changes (ignored files aside) and chats are kept
+// for RestoreWorkspace.
 type ArchiveWorkspace struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	WorkspaceId string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
@@ -5620,7 +5638,62 @@ func (x *ArchiveWorkspace) GetSkipArchiveScript() bool {
 	return false
 }
 
-// Forgets an archived workspace: its sessions and transcripts are deleted.
+// Brings an archived workspace back: its worktree, uncommitted changes and chats. Answers once the
+// worktree exists; the workspace is READY when setup is done. On an error it stays archived.
+type RestoreWorkspace struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	// Don't run domestique.toml's [setup] script (the client runs it itself).
+	SkipSetup     bool `protobuf:"varint,2,opt,name=skip_setup,json=skipSetup,proto3" json:"skip_setup,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreWorkspace) Reset() {
+	*x = RestoreWorkspace{}
+	mi := &file_domestique_v1_domestique_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreWorkspace) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreWorkspace) ProtoMessage() {}
+
+func (x *RestoreWorkspace) ProtoReflect() protoreflect.Message {
+	mi := &file_domestique_v1_domestique_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreWorkspace.ProtoReflect.Descriptor instead.
+func (*RestoreWorkspace) Descriptor() ([]byte, []int) {
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *RestoreWorkspace) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *RestoreWorkspace) GetSkipSetup() bool {
+	if x != nil {
+		return x.SkipSetup
+	}
+	return false
+}
+
+// Forgets an archived workspace: its sessions, transcripts and saved changes are deleted.
 type DeleteWorkspace struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	WorkspaceId string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
@@ -5632,7 +5705,7 @@ type DeleteWorkspace struct {
 
 func (x *DeleteWorkspace) Reset() {
 	*x = DeleteWorkspace{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[45]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5644,7 +5717,7 @@ func (x *DeleteWorkspace) String() string {
 func (*DeleteWorkspace) ProtoMessage() {}
 
 func (x *DeleteWorkspace) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[45]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5657,7 +5730,7 @@ func (x *DeleteWorkspace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkspace.ProtoReflect.Descriptor instead.
 func (*DeleteWorkspace) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{45}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *DeleteWorkspace) GetWorkspaceId() string {
@@ -5689,7 +5762,7 @@ type ImportWorkspace struct {
 
 func (x *ImportWorkspace) Reset() {
 	*x = ImportWorkspace{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[46]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5701,7 +5774,7 @@ func (x *ImportWorkspace) String() string {
 func (*ImportWorkspace) ProtoMessage() {}
 
 func (x *ImportWorkspace) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[46]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5714,7 +5787,7 @@ func (x *ImportWorkspace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportWorkspace.ProtoReflect.Descriptor instead.
 func (*ImportWorkspace) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{46}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ImportWorkspace) GetWorkspace() *Workspace {
@@ -5743,7 +5816,7 @@ type ImportSession struct {
 
 func (x *ImportSession) Reset() {
 	*x = ImportSession{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[47]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5755,7 +5828,7 @@ func (x *ImportSession) String() string {
 func (*ImportSession) ProtoMessage() {}
 
 func (x *ImportSession) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[47]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5768,7 +5841,7 @@ func (x *ImportSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportSession.ProtoReflect.Descriptor instead.
 func (*ImportSession) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{47}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ImportSession) GetSession() *Session {
@@ -5810,7 +5883,7 @@ type Session struct {
 
 func (x *Session) Reset() {
 	*x = Session{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[48]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5822,7 +5895,7 @@ func (x *Session) String() string {
 func (*Session) ProtoMessage() {}
 
 func (x *Session) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[48]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5835,7 +5908,7 @@ func (x *Session) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Session.ProtoReflect.Descriptor instead.
 func (*Session) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{48}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *Session) GetId() string {
@@ -5946,7 +6019,7 @@ type OpenSession struct {
 
 func (x *OpenSession) Reset() {
 	*x = OpenSession{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[49]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5958,7 +6031,7 @@ func (x *OpenSession) String() string {
 func (*OpenSession) ProtoMessage() {}
 
 func (x *OpenSession) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[49]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5971,7 +6044,7 @@ func (x *OpenSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSession.ProtoReflect.Descriptor instead.
 func (*OpenSession) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{49}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *OpenSession) GetWorkspaceId() string {
@@ -6027,7 +6100,7 @@ type CloseSession struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	// Keep the transcript so ReopenSession can bring the session back. It's kept until the workspace
-	// is archived or deleted. Otherwise the session and its history are deleted.
+	// is deleted. Otherwise the session and its history are deleted.
 	KeepHistory   bool `protobuf:"varint,2,opt,name=keep_history,json=keepHistory,proto3" json:"keep_history,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -6035,7 +6108,7 @@ type CloseSession struct {
 
 func (x *CloseSession) Reset() {
 	*x = CloseSession{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[50]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6047,7 +6120,7 @@ func (x *CloseSession) String() string {
 func (*CloseSession) ProtoMessage() {}
 
 func (x *CloseSession) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[50]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6060,7 +6133,7 @@ func (x *CloseSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseSession.ProtoReflect.Descriptor instead.
 func (*CloseSession) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{50}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *CloseSession) GetSessionId() string {
@@ -6087,7 +6160,7 @@ type ReopenSession struct {
 
 func (x *ReopenSession) Reset() {
 	*x = ReopenSession{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[51]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6099,7 +6172,7 @@ func (x *ReopenSession) String() string {
 func (*ReopenSession) ProtoMessage() {}
 
 func (x *ReopenSession) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[51]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6112,7 +6185,7 @@ func (x *ReopenSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReopenSession.ProtoReflect.Descriptor instead.
 func (*ReopenSession) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{51}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ReopenSession) GetSessionId() string {
@@ -6133,7 +6206,7 @@ type Attachment struct {
 
 func (x *Attachment) Reset() {
 	*x = Attachment{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[52]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6145,7 +6218,7 @@ func (x *Attachment) String() string {
 func (*Attachment) ProtoMessage() {}
 
 func (x *Attachment) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[52]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6158,7 +6231,7 @@ func (x *Attachment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Attachment.ProtoReflect.Descriptor instead.
 func (*Attachment) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{52}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *Attachment) GetData() []byte {
@@ -6193,7 +6266,7 @@ type SendMessage struct {
 
 func (x *SendMessage) Reset() {
 	*x = SendMessage{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[53]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6205,7 +6278,7 @@ func (x *SendMessage) String() string {
 func (*SendMessage) ProtoMessage() {}
 
 func (x *SendMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[53]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6218,7 +6291,7 @@ func (x *SendMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendMessage.ProtoReflect.Descriptor instead.
 func (*SendMessage) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{53}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *SendMessage) GetSessionId() string {
@@ -6251,7 +6324,7 @@ type Interrupt struct {
 
 func (x *Interrupt) Reset() {
 	*x = Interrupt{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[54]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6263,7 +6336,7 @@ func (x *Interrupt) String() string {
 func (*Interrupt) ProtoMessage() {}
 
 func (x *Interrupt) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[54]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6276,7 +6349,7 @@ func (x *Interrupt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Interrupt.ProtoReflect.Descriptor instead.
 func (*Interrupt) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{54}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *Interrupt) GetSessionId() string {
@@ -6299,7 +6372,7 @@ type RespondApproval struct {
 
 func (x *RespondApproval) Reset() {
 	*x = RespondApproval{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[55]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6311,7 +6384,7 @@ func (x *RespondApproval) String() string {
 func (*RespondApproval) ProtoMessage() {}
 
 func (x *RespondApproval) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[55]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6324,7 +6397,7 @@ func (x *RespondApproval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RespondApproval.ProtoReflect.Descriptor instead.
 func (*RespondApproval) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{55}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *RespondApproval) GetSessionId() string {
@@ -6367,7 +6440,7 @@ type AnswerQuestion struct {
 
 func (x *AnswerQuestion) Reset() {
 	*x = AnswerQuestion{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[56]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6379,7 +6452,7 @@ func (x *AnswerQuestion) String() string {
 func (*AnswerQuestion) ProtoMessage() {}
 
 func (x *AnswerQuestion) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[56]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6392,7 +6465,7 @@ func (x *AnswerQuestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerQuestion.ProtoReflect.Descriptor instead.
 func (*AnswerQuestion) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{56}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *AnswerQuestion) GetSessionId() string {
@@ -6429,7 +6502,7 @@ type UpdateSession struct {
 
 func (x *UpdateSession) Reset() {
 	*x = UpdateSession{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[57]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6441,7 +6514,7 @@ func (x *UpdateSession) String() string {
 func (*UpdateSession) ProtoMessage() {}
 
 func (x *UpdateSession) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[57]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6454,7 +6527,7 @@ func (x *UpdateSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSession.ProtoReflect.Descriptor instead.
 func (*UpdateSession) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{57}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *UpdateSession) GetSessionId() string {
@@ -6501,7 +6574,7 @@ type ListModels struct {
 
 func (x *ListModels) Reset() {
 	*x = ListModels{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[58]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6513,7 +6586,7 @@ func (x *ListModels) String() string {
 func (*ListModels) ProtoMessage() {}
 
 func (x *ListModels) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[58]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6526,7 +6599,7 @@ func (x *ListModels) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListModels.ProtoReflect.Descriptor instead.
 func (*ListModels) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{58}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ListModels) GetProvider() Provider {
@@ -6550,7 +6623,7 @@ type ModelOption struct {
 
 func (x *ModelOption) Reset() {
 	*x = ModelOption{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[59]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6562,7 +6635,7 @@ func (x *ModelOption) String() string {
 func (*ModelOption) ProtoMessage() {}
 
 func (x *ModelOption) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[59]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6575,7 +6648,7 @@ func (x *ModelOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelOption.ProtoReflect.Descriptor instead.
 func (*ModelOption) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{59}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ModelOption) GetId() string {
@@ -6629,7 +6702,7 @@ type ModelList struct {
 
 func (x *ModelList) Reset() {
 	*x = ModelList{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[60]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6641,7 +6714,7 @@ func (x *ModelList) String() string {
 func (*ModelList) ProtoMessage() {}
 
 func (x *ModelList) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[60]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6654,7 +6727,7 @@ func (x *ModelList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelList.ProtoReflect.Descriptor instead.
 func (*ModelList) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{60}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ModelList) GetModels() []*ModelOption {
@@ -6677,7 +6750,7 @@ type GetTranscript struct {
 
 func (x *GetTranscript) Reset() {
 	*x = GetTranscript{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[61]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6689,7 +6762,7 @@ func (x *GetTranscript) String() string {
 func (*GetTranscript) ProtoMessage() {}
 
 func (x *GetTranscript) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[61]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6702,7 +6775,7 @@ func (x *GetTranscript) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTranscript.ProtoReflect.Descriptor instead.
 func (*GetTranscript) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{61}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *GetTranscript) GetSessionId() string {
@@ -6738,7 +6811,7 @@ type TranscriptPage struct {
 
 func (x *TranscriptPage) Reset() {
 	*x = TranscriptPage{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[62]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6750,7 +6823,7 @@ func (x *TranscriptPage) String() string {
 func (*TranscriptPage) ProtoMessage() {}
 
 func (x *TranscriptPage) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[62]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6763,7 +6836,7 @@ func (x *TranscriptPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptPage.ProtoReflect.Descriptor instead.
 func (*TranscriptPage) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{62}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *TranscriptPage) GetEntries() []*TranscriptEntry {
@@ -6801,7 +6874,7 @@ type TranscriptEntry struct {
 
 func (x *TranscriptEntry) Reset() {
 	*x = TranscriptEntry{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[63]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6813,7 +6886,7 @@ func (x *TranscriptEntry) String() string {
 func (*TranscriptEntry) ProtoMessage() {}
 
 func (x *TranscriptEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[63]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6826,7 +6899,7 @@ func (x *TranscriptEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptEntry.ProtoReflect.Descriptor instead.
 func (*TranscriptEntry) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{63}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *TranscriptEntry) GetSeq() uint64 {
@@ -6872,7 +6945,7 @@ type TranscriptItem struct {
 
 func (x *TranscriptItem) Reset() {
 	*x = TranscriptItem{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[64]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6884,7 +6957,7 @@ func (x *TranscriptItem) String() string {
 func (*TranscriptItem) ProtoMessage() {}
 
 func (x *TranscriptItem) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[64]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6897,7 +6970,7 @@ func (x *TranscriptItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptItem.ProtoReflect.Descriptor instead.
 func (*TranscriptItem) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{64}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *TranscriptItem) GetId() string {
@@ -7081,7 +7154,7 @@ type ToolCall struct {
 
 func (x *ToolCall) Reset() {
 	*x = ToolCall{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[65]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7093,7 +7166,7 @@ func (x *ToolCall) String() string {
 func (*ToolCall) ProtoMessage() {}
 
 func (x *ToolCall) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[65]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7106,7 +7179,7 @@ func (x *ToolCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolCall.ProtoReflect.Descriptor instead.
 func (*ToolCall) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{65}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *ToolCall) GetName() string {
@@ -7169,7 +7242,7 @@ type FileChange struct {
 
 func (x *FileChange) Reset() {
 	*x = FileChange{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[66]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7181,7 +7254,7 @@ func (x *FileChange) String() string {
 func (*FileChange) ProtoMessage() {}
 
 func (x *FileChange) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[66]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7194,7 +7267,7 @@ func (x *FileChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileChange.ProtoReflect.Descriptor instead.
 func (*FileChange) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{66}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *FileChange) GetPath() string {
@@ -7227,7 +7300,7 @@ type ApprovalRequest struct {
 
 func (x *ApprovalRequest) Reset() {
 	*x = ApprovalRequest{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[67]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7239,7 +7312,7 @@ func (x *ApprovalRequest) String() string {
 func (*ApprovalRequest) ProtoMessage() {}
 
 func (x *ApprovalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[67]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7252,7 +7325,7 @@ func (x *ApprovalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovalRequest.ProtoReflect.Descriptor instead.
 func (*ApprovalRequest) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{67}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *ApprovalRequest) GetRequestId() string {
@@ -7310,7 +7383,7 @@ type AgentQuestion struct {
 
 func (x *AgentQuestion) Reset() {
 	*x = AgentQuestion{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[68]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7322,7 +7395,7 @@ func (x *AgentQuestion) String() string {
 func (*AgentQuestion) ProtoMessage() {}
 
 func (x *AgentQuestion) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[68]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7335,7 +7408,7 @@ func (x *AgentQuestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentQuestion.ProtoReflect.Descriptor instead.
 func (*AgentQuestion) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{68}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *AgentQuestion) GetId() string {
@@ -7383,7 +7456,7 @@ type QuestionOption struct {
 
 func (x *QuestionOption) Reset() {
 	*x = QuestionOption{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[69]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7395,7 +7468,7 @@ func (x *QuestionOption) String() string {
 func (*QuestionOption) ProtoMessage() {}
 
 func (x *QuestionOption) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[69]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7408,7 +7481,7 @@ func (x *QuestionOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestionOption.ProtoReflect.Descriptor instead.
 func (*QuestionOption) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{69}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *QuestionOption) GetLabel() string {
@@ -7439,7 +7512,7 @@ type TurnSummary struct {
 
 func (x *TurnSummary) Reset() {
 	*x = TurnSummary{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[70]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7451,7 +7524,7 @@ func (x *TurnSummary) String() string {
 func (*TurnSummary) ProtoMessage() {}
 
 func (x *TurnSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[70]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7464,7 +7537,7 @@ func (x *TurnSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TurnSummary.ProtoReflect.Descriptor instead.
 func (*TurnSummary) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{70}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *TurnSummary) GetDurationMs() int64 {
@@ -7534,7 +7607,7 @@ type AgentTask struct {
 
 func (x *AgentTask) Reset() {
 	*x = AgentTask{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[71]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7546,7 +7619,7 @@ func (x *AgentTask) String() string {
 func (*AgentTask) ProtoMessage() {}
 
 func (x *AgentTask) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[71]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7559,7 +7632,7 @@ func (x *AgentTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentTask.ProtoReflect.Descriptor instead.
 func (*AgentTask) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{71}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *AgentTask) GetId() string {
@@ -7677,7 +7750,7 @@ type AgentTaskStep struct {
 
 func (x *AgentTaskStep) Reset() {
 	*x = AgentTaskStep{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[72]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7689,7 +7762,7 @@ func (x *AgentTaskStep) String() string {
 func (*AgentTaskStep) ProtoMessage() {}
 
 func (x *AgentTaskStep) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[72]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7702,7 +7775,7 @@ func (x *AgentTaskStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentTaskStep.ProtoReflect.Descriptor instead.
 func (*AgentTaskStep) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{72}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *AgentTaskStep) GetName() string {
@@ -7741,7 +7814,7 @@ type RateLimit struct {
 
 func (x *RateLimit) Reset() {
 	*x = RateLimit{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[73]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7753,7 +7826,7 @@ func (x *RateLimit) String() string {
 func (*RateLimit) ProtoMessage() {}
 
 func (x *RateLimit) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[73]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7766,7 +7839,7 @@ func (x *RateLimit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RateLimit.ProtoReflect.Descriptor instead.
 func (*RateLimit) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{73}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *RateLimit) GetUsedFraction() float64 {
@@ -7843,7 +7916,7 @@ type RateLimitWindow struct {
 
 func (x *RateLimitWindow) Reset() {
 	*x = RateLimitWindow{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[74]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7855,7 +7928,7 @@ func (x *RateLimitWindow) String() string {
 func (*RateLimitWindow) ProtoMessage() {}
 
 func (x *RateLimitWindow) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[74]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7868,7 +7941,7 @@ func (x *RateLimitWindow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RateLimitWindow.ProtoReflect.Descriptor instead.
 func (*RateLimitWindow) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{74}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *RateLimitWindow) GetId() string {
@@ -7924,7 +7997,7 @@ type GetDiff struct {
 
 func (x *GetDiff) Reset() {
 	*x = GetDiff{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[75]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7936,7 +8009,7 @@ func (x *GetDiff) String() string {
 func (*GetDiff) ProtoMessage() {}
 
 func (x *GetDiff) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[75]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7949,7 +8022,7 @@ func (x *GetDiff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDiff.ProtoReflect.Descriptor instead.
 func (*GetDiff) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{75}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *GetDiff) GetWorkspaceId() string {
@@ -7979,7 +8052,7 @@ type Diff struct {
 
 func (x *Diff) Reset() {
 	*x = Diff{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[76]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7991,7 +8064,7 @@ func (x *Diff) String() string {
 func (*Diff) ProtoMessage() {}
 
 func (x *Diff) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[76]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8004,7 +8077,7 @@ func (x *Diff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Diff.ProtoReflect.Descriptor instead.
 func (*Diff) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{76}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *Diff) GetBase() string {
@@ -8051,7 +8124,7 @@ type FileDiff struct {
 
 func (x *FileDiff) Reset() {
 	*x = FileDiff{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[77]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8063,7 +8136,7 @@ func (x *FileDiff) String() string {
 func (*FileDiff) ProtoMessage() {}
 
 func (x *FileDiff) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[77]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8076,7 +8149,7 @@ func (x *FileDiff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileDiff.ProtoReflect.Descriptor instead.
 func (*FileDiff) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{77}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *FileDiff) GetPath() string {
@@ -8137,7 +8210,7 @@ type ListFiles struct {
 
 func (x *ListFiles) Reset() {
 	*x = ListFiles{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[78]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8149,7 +8222,7 @@ func (x *ListFiles) String() string {
 func (*ListFiles) ProtoMessage() {}
 
 func (x *ListFiles) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[78]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8162,7 +8235,7 @@ func (x *ListFiles) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFiles.ProtoReflect.Descriptor instead.
 func (*ListFiles) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{78}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ListFiles) GetWorkspaceId() string {
@@ -8182,7 +8255,7 @@ type FileList struct {
 
 func (x *FileList) Reset() {
 	*x = FileList{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[79]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8194,7 +8267,7 @@ func (x *FileList) String() string {
 func (*FileList) ProtoMessage() {}
 
 func (x *FileList) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[79]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8207,7 +8280,7 @@ func (x *FileList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileList.ProtoReflect.Descriptor instead.
 func (*FileList) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{79}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *FileList) GetPaths() []string {
@@ -8230,7 +8303,7 @@ type ReadFile struct {
 
 func (x *ReadFile) Reset() {
 	*x = ReadFile{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[80]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8242,7 +8315,7 @@ func (x *ReadFile) String() string {
 func (*ReadFile) ProtoMessage() {}
 
 func (x *ReadFile) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[80]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8255,7 +8328,7 @@ func (x *ReadFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadFile.ProtoReflect.Descriptor instead.
 func (*ReadFile) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{80}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *ReadFile) GetWorkspaceId() string {
@@ -8290,7 +8363,7 @@ type FileContent struct {
 
 func (x *FileContent) Reset() {
 	*x = FileContent{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[81]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8302,7 +8375,7 @@ func (x *FileContent) String() string {
 func (*FileContent) ProtoMessage() {}
 
 func (x *FileContent) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[81]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8315,7 +8388,7 @@ func (x *FileContent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileContent.ProtoReflect.Descriptor instead.
 func (*FileContent) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{81}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *FileContent) GetPath() string {
@@ -8349,7 +8422,7 @@ type CreateToken struct {
 
 func (x *CreateToken) Reset() {
 	*x = CreateToken{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[82]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8361,7 +8434,7 @@ func (x *CreateToken) String() string {
 func (*CreateToken) ProtoMessage() {}
 
 func (x *CreateToken) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[82]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8374,7 +8447,7 @@ func (x *CreateToken) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateToken.ProtoReflect.Descriptor instead.
 func (*CreateToken) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{82}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *CreateToken) GetName() string {
@@ -8402,7 +8475,7 @@ type CreatedToken struct {
 
 func (x *CreatedToken) Reset() {
 	*x = CreatedToken{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[83]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8414,7 +8487,7 @@ func (x *CreatedToken) String() string {
 func (*CreatedToken) ProtoMessage() {}
 
 func (x *CreatedToken) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[83]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8427,7 +8500,7 @@ func (x *CreatedToken) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatedToken.ProtoReflect.Descriptor instead.
 func (*CreatedToken) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{83}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *CreatedToken) GetInfo() *TokenInfo {
@@ -8452,7 +8525,7 @@ type ListTokens struct {
 
 func (x *ListTokens) Reset() {
 	*x = ListTokens{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[84]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8464,7 +8537,7 @@ func (x *ListTokens) String() string {
 func (*ListTokens) ProtoMessage() {}
 
 func (x *ListTokens) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[84]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8477,7 +8550,7 @@ func (x *ListTokens) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTokens.ProtoReflect.Descriptor instead.
 func (*ListTokens) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{84}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{85}
 }
 
 type TokenList struct {
@@ -8489,7 +8562,7 @@ type TokenList struct {
 
 func (x *TokenList) Reset() {
 	*x = TokenList{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[85]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8501,7 +8574,7 @@ func (x *TokenList) String() string {
 func (*TokenList) ProtoMessage() {}
 
 func (x *TokenList) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[85]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8514,7 +8587,7 @@ func (x *TokenList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokenList.ProtoReflect.Descriptor instead.
 func (*TokenList) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{85}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *TokenList) GetTokens() []*TokenInfo {
@@ -8537,7 +8610,7 @@ type TokenInfo struct {
 
 func (x *TokenInfo) Reset() {
 	*x = TokenInfo{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[86]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8549,7 +8622,7 @@ func (x *TokenInfo) String() string {
 func (*TokenInfo) ProtoMessage() {}
 
 func (x *TokenInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[86]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8562,7 +8635,7 @@ func (x *TokenInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokenInfo.ProtoReflect.Descriptor instead.
 func (*TokenInfo) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{86}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *TokenInfo) GetId() string {
@@ -8609,7 +8682,7 @@ type RevokeToken struct {
 
 func (x *RevokeToken) Reset() {
 	*x = RevokeToken{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[87]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8621,7 +8694,7 @@ func (x *RevokeToken) String() string {
 func (*RevokeToken) ProtoMessage() {}
 
 func (x *RevokeToken) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[87]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8634,7 +8707,7 @@ func (x *RevokeToken) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeToken.ProtoReflect.Descriptor instead.
 func (*RevokeToken) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{87}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *RevokeToken) GetTokenId() string {
@@ -8663,7 +8736,7 @@ type SandboxProvider struct {
 
 func (x *SandboxProvider) Reset() {
 	*x = SandboxProvider{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[88]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8675,7 +8748,7 @@ func (x *SandboxProvider) String() string {
 func (*SandboxProvider) ProtoMessage() {}
 
 func (x *SandboxProvider) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[88]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8688,7 +8761,7 @@ func (x *SandboxProvider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxProvider.ProtoReflect.Descriptor instead.
 func (*SandboxProvider) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{88}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *SandboxProvider) GetId() string {
@@ -8758,7 +8831,7 @@ type SandboxDefaults struct {
 
 func (x *SandboxDefaults) Reset() {
 	*x = SandboxDefaults{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[89]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8770,7 +8843,7 @@ func (x *SandboxDefaults) String() string {
 func (*SandboxDefaults) ProtoMessage() {}
 
 func (x *SandboxDefaults) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[89]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8783,7 +8856,7 @@ func (x *SandboxDefaults) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxDefaults.ProtoReflect.Descriptor instead.
 func (*SandboxDefaults) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{89}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *SandboxDefaults) GetMachineType() string {
@@ -8839,7 +8912,7 @@ type SandboxAccount struct {
 
 func (x *SandboxAccount) Reset() {
 	*x = SandboxAccount{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[90]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8851,7 +8924,7 @@ func (x *SandboxAccount) String() string {
 func (*SandboxAccount) ProtoMessage() {}
 
 func (x *SandboxAccount) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[90]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8864,7 +8937,7 @@ func (x *SandboxAccount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxAccount.ProtoReflect.Descriptor instead.
 func (*SandboxAccount) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{90}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *SandboxAccount) GetLogin() string {
@@ -8934,7 +9007,7 @@ type SandboxMachineType struct {
 
 func (x *SandboxMachineType) Reset() {
 	*x = SandboxMachineType{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[91]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8946,7 +9019,7 @@ func (x *SandboxMachineType) String() string {
 func (*SandboxMachineType) ProtoMessage() {}
 
 func (x *SandboxMachineType) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[91]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8959,7 +9032,7 @@ func (x *SandboxMachineType) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxMachineType.ProtoReflect.Descriptor instead.
 func (*SandboxMachineType) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{91}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *SandboxMachineType) GetType() string {
@@ -8992,7 +9065,7 @@ type SandboxProviderList struct {
 
 func (x *SandboxProviderList) Reset() {
 	*x = SandboxProviderList{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[92]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9004,7 +9077,7 @@ func (x *SandboxProviderList) String() string {
 func (*SandboxProviderList) ProtoMessage() {}
 
 func (x *SandboxProviderList) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[92]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9017,7 +9090,7 @@ func (x *SandboxProviderList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxProviderList.ProtoReflect.Descriptor instead.
 func (*SandboxProviderList) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{92}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *SandboxProviderList) GetProviders() []*SandboxProvider {
@@ -9037,7 +9110,7 @@ type ListSandboxProviders struct {
 
 func (x *ListSandboxProviders) Reset() {
 	*x = ListSandboxProviders{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[93]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9049,7 +9122,7 @@ func (x *ListSandboxProviders) String() string {
 func (*ListSandboxProviders) ProtoMessage() {}
 
 func (x *ListSandboxProviders) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[93]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9062,7 +9135,7 @@ func (x *ListSandboxProviders) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSandboxProviders.ProtoReflect.Descriptor instead.
 func (*ListSandboxProviders) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{93}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *ListSandboxProviders) GetCheckAccount() bool {
@@ -9084,7 +9157,7 @@ type SaveSandboxProvider struct {
 
 func (x *SaveSandboxProvider) Reset() {
 	*x = SaveSandboxProvider{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[94]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9096,7 +9169,7 @@ func (x *SaveSandboxProvider) String() string {
 func (*SaveSandboxProvider) ProtoMessage() {}
 
 func (x *SaveSandboxProvider) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[94]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9109,7 +9182,7 @@ func (x *SaveSandboxProvider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSandboxProvider.ProtoReflect.Descriptor instead.
 func (*SaveSandboxProvider) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{94}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *SaveSandboxProvider) GetProvider() *SandboxProvider {
@@ -9135,7 +9208,7 @@ type RemoveSandboxProvider struct {
 
 func (x *RemoveSandboxProvider) Reset() {
 	*x = RemoveSandboxProvider{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[95]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9147,7 +9220,7 @@ func (x *RemoveSandboxProvider) String() string {
 func (*RemoveSandboxProvider) ProtoMessage() {}
 
 func (x *RemoveSandboxProvider) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[95]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9160,7 +9233,7 @@ func (x *RemoveSandboxProvider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSandboxProvider.ProtoReflect.Descriptor instead.
 func (*RemoveSandboxProvider) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{95}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *RemoveSandboxProvider) GetProviderId() string {
@@ -9204,7 +9277,7 @@ type Sandbox struct {
 
 func (x *Sandbox) Reset() {
 	*x = Sandbox{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[96]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9216,7 +9289,7 @@ func (x *Sandbox) String() string {
 func (*Sandbox) ProtoMessage() {}
 
 func (x *Sandbox) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[96]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9229,7 +9302,7 @@ func (x *Sandbox) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Sandbox.ProtoReflect.Descriptor instead.
 func (*Sandbox) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{96}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *Sandbox) GetId() string {
@@ -9388,7 +9461,7 @@ type SandboxList struct {
 
 func (x *SandboxList) Reset() {
 	*x = SandboxList{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[97]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9400,7 +9473,7 @@ func (x *SandboxList) String() string {
 func (*SandboxList) ProtoMessage() {}
 
 func (x *SandboxList) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[97]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9413,7 +9486,7 @@ func (x *SandboxList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxList.ProtoReflect.Descriptor instead.
 func (*SandboxList) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{97}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *SandboxList) GetSandboxes() []*Sandbox {
@@ -9432,7 +9505,7 @@ type ListSandboxes struct {
 
 func (x *ListSandboxes) Reset() {
 	*x = ListSandboxes{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[98]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9444,7 +9517,7 @@ func (x *ListSandboxes) String() string {
 func (*ListSandboxes) ProtoMessage() {}
 
 func (x *ListSandboxes) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[98]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9457,7 +9530,7 @@ func (x *ListSandboxes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSandboxes.ProtoReflect.Descriptor instead.
 func (*ListSandboxes) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{98}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *ListSandboxes) GetProviderId() string {
@@ -9477,7 +9550,7 @@ type GetSandbox struct {
 
 func (x *GetSandbox) Reset() {
 	*x = GetSandbox{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[99]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9489,7 +9562,7 @@ func (x *GetSandbox) String() string {
 func (*GetSandbox) ProtoMessage() {}
 
 func (x *GetSandbox) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[99]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9502,7 +9575,7 @@ func (x *GetSandbox) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandbox.ProtoReflect.Descriptor instead.
 func (*GetSandbox) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{99}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *GetSandbox) GetProviderId() string {
@@ -9539,7 +9612,7 @@ type CreateSandbox struct {
 
 func (x *CreateSandbox) Reset() {
 	*x = CreateSandbox{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[100]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9551,7 +9624,7 @@ func (x *CreateSandbox) String() string {
 func (*CreateSandbox) ProtoMessage() {}
 
 func (x *CreateSandbox) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[100]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9564,7 +9637,7 @@ func (x *CreateSandbox) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSandbox.ProtoReflect.Descriptor instead.
 func (*CreateSandbox) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{100}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *CreateSandbox) GetProviderId() string {
@@ -9637,7 +9710,7 @@ type ChangeSandbox struct {
 
 func (x *ChangeSandbox) Reset() {
 	*x = ChangeSandbox{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[101]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9649,7 +9722,7 @@ func (x *ChangeSandbox) String() string {
 func (*ChangeSandbox) ProtoMessage() {}
 
 func (x *ChangeSandbox) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[101]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9662,7 +9735,7 @@ func (x *ChangeSandbox) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeSandbox.ProtoReflect.Descriptor instead.
 func (*ChangeSandbox) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{101}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *ChangeSandbox) GetProviderId() string {
@@ -9716,7 +9789,7 @@ type OpenSandboxAccess struct {
 
 func (x *OpenSandboxAccess) Reset() {
 	*x = OpenSandboxAccess{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[102]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9728,7 +9801,7 @@ func (x *OpenSandboxAccess) String() string {
 func (*OpenSandboxAccess) ProtoMessage() {}
 
 func (x *OpenSandboxAccess) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[102]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9741,7 +9814,7 @@ func (x *OpenSandboxAccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSandboxAccess.ProtoReflect.Descriptor instead.
 func (*OpenSandboxAccess) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{102}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *OpenSandboxAccess) GetProviderId() string {
@@ -9825,7 +9898,7 @@ type DesktopAccess struct {
 
 func (x *DesktopAccess) Reset() {
 	*x = DesktopAccess{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[103]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9837,7 +9910,7 @@ func (x *DesktopAccess) String() string {
 func (*DesktopAccess) ProtoMessage() {}
 
 func (x *DesktopAccess) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[103]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9850,7 +9923,7 @@ func (x *DesktopAccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DesktopAccess.ProtoReflect.Descriptor instead.
 func (*DesktopAccess) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{103}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *DesktopAccess) GetDark() bool {
@@ -9872,7 +9945,7 @@ type PortAccess struct {
 
 func (x *PortAccess) Reset() {
 	*x = PortAccess{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[104]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9884,7 +9957,7 @@ func (x *PortAccess) String() string {
 func (*PortAccess) ProtoMessage() {}
 
 func (x *PortAccess) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[104]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9897,7 +9970,7 @@ func (x *PortAccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PortAccess.ProtoReflect.Descriptor instead.
 func (*PortAccess) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{104}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *PortAccess) GetPort() uint32 {
@@ -9936,7 +10009,7 @@ type SandboxAccess struct {
 
 func (x *SandboxAccess) Reset() {
 	*x = SandboxAccess{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[105]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9948,7 +10021,7 @@ func (x *SandboxAccess) String() string {
 func (*SandboxAccess) ProtoMessage() {}
 
 func (x *SandboxAccess) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[105]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9961,7 +10034,7 @@ func (x *SandboxAccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxAccess.ProtoReflect.Descriptor instead.
 func (*SandboxAccess) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{105}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *SandboxAccess) GetSshUser() string {
@@ -10024,7 +10097,7 @@ type McpServer struct {
 
 func (x *McpServer) Reset() {
 	*x = McpServer{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[106]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10036,7 +10109,7 @@ func (x *McpServer) String() string {
 func (*McpServer) ProtoMessage() {}
 
 func (x *McpServer) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[106]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10049,7 +10122,7 @@ func (x *McpServer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpServer.ProtoReflect.Descriptor instead.
 func (*McpServer) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{106}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *McpServer) GetId() string {
@@ -10131,7 +10204,7 @@ type McpServerList struct {
 
 func (x *McpServerList) Reset() {
 	*x = McpServerList{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[107]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10143,7 +10216,7 @@ func (x *McpServerList) String() string {
 func (*McpServerList) ProtoMessage() {}
 
 func (x *McpServerList) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[107]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10156,7 +10229,7 @@ func (x *McpServerList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpServerList.ProtoReflect.Descriptor instead.
 func (*McpServerList) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{107}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *McpServerList) GetServers() []*McpServer {
@@ -10174,7 +10247,7 @@ type ListMcpServers struct {
 
 func (x *ListMcpServers) Reset() {
 	*x = ListMcpServers{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[108]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10186,7 +10259,7 @@ func (x *ListMcpServers) String() string {
 func (*ListMcpServers) ProtoMessage() {}
 
 func (x *ListMcpServers) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[108]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10199,7 +10272,7 @@ func (x *ListMcpServers) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMcpServers.ProtoReflect.Descriptor instead.
 func (*ListMcpServers) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{108}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{109}
 }
 
 // Creates or replaces a server (ADMIN). Secrets not named here keep their stored values.
@@ -10216,7 +10289,7 @@ type SaveMcpServer struct {
 
 func (x *SaveMcpServer) Reset() {
 	*x = SaveMcpServer{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[109]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10228,7 +10301,7 @@ func (x *SaveMcpServer) String() string {
 func (*SaveMcpServer) ProtoMessage() {}
 
 func (x *SaveMcpServer) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[109]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10241,7 +10314,7 @@ func (x *SaveMcpServer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveMcpServer.ProtoReflect.Descriptor instead.
 func (*SaveMcpServer) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{109}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *SaveMcpServer) GetServer() *McpServer {
@@ -10288,7 +10361,7 @@ type RemoveMcpServer struct {
 
 func (x *RemoveMcpServer) Reset() {
 	*x = RemoveMcpServer{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[110]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10300,7 +10373,7 @@ func (x *RemoveMcpServer) String() string {
 func (*RemoveMcpServer) ProtoMessage() {}
 
 func (x *RemoveMcpServer) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[110]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10313,7 +10386,7 @@ func (x *RemoveMcpServer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveMcpServer.ProtoReflect.Descriptor instead.
 func (*RemoveMcpServer) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{110}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *RemoveMcpServer) GetServerId() string {
@@ -10332,7 +10405,7 @@ type ResolveMcpConfig struct {
 
 func (x *ResolveMcpConfig) Reset() {
 	*x = ResolveMcpConfig{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[111]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10344,7 +10417,7 @@ func (x *ResolveMcpConfig) String() string {
 func (*ResolveMcpConfig) ProtoMessage() {}
 
 func (x *ResolveMcpConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[111]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10357,7 +10430,7 @@ func (x *ResolveMcpConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveMcpConfig.ProtoReflect.Descriptor instead.
 func (*ResolveMcpConfig) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{111}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{112}
 }
 
 type McpConfig struct {
@@ -10371,7 +10444,7 @@ type McpConfig struct {
 
 func (x *McpConfig) Reset() {
 	*x = McpConfig{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[112]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10383,7 +10456,7 @@ func (x *McpConfig) String() string {
 func (*McpConfig) ProtoMessage() {}
 
 func (x *McpConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[112]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10396,7 +10469,7 @@ func (x *McpConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpConfig.ProtoReflect.Descriptor instead.
 func (*McpConfig) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{112}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *McpConfig) GetJson() string {
@@ -10427,7 +10500,7 @@ type CallAgentTool struct {
 
 func (x *CallAgentTool) Reset() {
 	*x = CallAgentTool{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[113]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10439,7 +10512,7 @@ func (x *CallAgentTool) String() string {
 func (*CallAgentTool) ProtoMessage() {}
 
 func (x *CallAgentTool) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[113]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10452,7 +10525,7 @@ func (x *CallAgentTool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallAgentTool.ProtoReflect.Descriptor instead.
 func (*CallAgentTool) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{113}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *CallAgentTool) GetSessionId() string {
@@ -10487,7 +10560,7 @@ type AgentToolResult struct {
 
 func (x *AgentToolResult) Reset() {
 	*x = AgentToolResult{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[114]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10499,7 +10572,7 @@ func (x *AgentToolResult) String() string {
 func (*AgentToolResult) ProtoMessage() {}
 
 func (x *AgentToolResult) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[114]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10512,7 +10585,7 @@ func (x *AgentToolResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentToolResult.ProtoReflect.Descriptor instead.
 func (*AgentToolResult) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{114}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *AgentToolResult) GetText() string {
@@ -10547,7 +10620,7 @@ type ClientAction struct {
 
 func (x *ClientAction) Reset() {
 	*x = ClientAction{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[115]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10559,7 +10632,7 @@ func (x *ClientAction) String() string {
 func (*ClientAction) ProtoMessage() {}
 
 func (x *ClientAction) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[115]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10572,7 +10645,7 @@ func (x *ClientAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClientAction.ProtoReflect.Descriptor instead.
 func (*ClientAction) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{115}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *ClientAction) GetId() string {
@@ -10622,7 +10695,7 @@ type CompleteClientAction struct {
 
 func (x *CompleteClientAction) Reset() {
 	*x = CompleteClientAction{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[116]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10634,7 +10707,7 @@ func (x *CompleteClientAction) String() string {
 func (*CompleteClientAction) ProtoMessage() {}
 
 func (x *CompleteClientAction) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[116]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10647,7 +10720,7 @@ func (x *CompleteClientAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteClientAction.ProtoReflect.Descriptor instead.
 func (*CompleteClientAction) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{116}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *CompleteClientAction) GetId() string {
@@ -10688,7 +10761,7 @@ type Todo struct {
 
 func (x *Todo) Reset() {
 	*x = Todo{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[117]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10700,7 +10773,7 @@ func (x *Todo) String() string {
 func (*Todo) ProtoMessage() {}
 
 func (x *Todo) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[117]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10713,7 +10786,7 @@ func (x *Todo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Todo.ProtoReflect.Descriptor instead.
 func (*Todo) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{117}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *Todo) GetId() string {
@@ -10769,7 +10842,7 @@ type SaveTodos struct {
 
 func (x *SaveTodos) Reset() {
 	*x = SaveTodos{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[118]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10781,7 +10854,7 @@ func (x *SaveTodos) String() string {
 func (*SaveTodos) ProtoMessage() {}
 
 func (x *SaveTodos) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[118]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10794,7 +10867,7 @@ func (x *SaveTodos) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTodos.ProtoReflect.Descriptor instead.
 func (*SaveTodos) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{118}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *SaveTodos) GetWorkspaceId() string {
@@ -10833,7 +10906,7 @@ type Artifact struct {
 
 func (x *Artifact) Reset() {
 	*x = Artifact{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[119]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10845,7 +10918,7 @@ func (x *Artifact) String() string {
 func (*Artifact) ProtoMessage() {}
 
 func (x *Artifact) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[119]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10858,7 +10931,7 @@ func (x *Artifact) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Artifact.ProtoReflect.Descriptor instead.
 func (*Artifact) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{119}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *Artifact) GetId() string {
@@ -10941,7 +11014,7 @@ type GetArtifact struct {
 
 func (x *GetArtifact) Reset() {
 	*x = GetArtifact{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[120]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10953,7 +11026,7 @@ func (x *GetArtifact) String() string {
 func (*GetArtifact) ProtoMessage() {}
 
 func (x *GetArtifact) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[120]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10966,7 +11039,7 @@ func (x *GetArtifact) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetArtifact.ProtoReflect.Descriptor instead.
 func (*GetArtifact) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{120}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *GetArtifact) GetWorkspaceId() string {
@@ -10993,7 +11066,7 @@ type ArtifactContent struct {
 
 func (x *ArtifactContent) Reset() {
 	*x = ArtifactContent{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[121]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11005,7 +11078,7 @@ func (x *ArtifactContent) String() string {
 func (*ArtifactContent) ProtoMessage() {}
 
 func (x *ArtifactContent) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[121]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11018,7 +11091,7 @@ func (x *ArtifactContent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactContent.ProtoReflect.Descriptor instead.
 func (*ArtifactContent) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{121}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *ArtifactContent) GetArtifact() *Artifact {
@@ -11045,7 +11118,7 @@ type RemoveArtifact struct {
 
 func (x *RemoveArtifact) Reset() {
 	*x = RemoveArtifact{}
-	mi := &file_domestique_v1_domestique_proto_msgTypes[122]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11057,7 +11130,7 @@ func (x *RemoveArtifact) String() string {
 func (*RemoveArtifact) ProtoMessage() {}
 
 func (x *RemoveArtifact) ProtoReflect() protoreflect.Message {
-	mi := &file_domestique_v1_domestique_proto_msgTypes[122]
+	mi := &file_domestique_v1_domestique_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11070,7 +11143,7 @@ func (x *RemoveArtifact) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveArtifact.ProtoReflect.Descriptor instead.
 func (*RemoveArtifact) Descriptor() ([]byte, []int) {
-	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{122}
+	return file_domestique_v1_domestique_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *RemoveArtifact) GetWorkspaceId() string {
@@ -11131,7 +11204,7 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x0fsubscription_id\x18\x01 \x01(\x04R\x0esubscriptionId\x12\x1d\n" +
 	"\n" +
 	"resume_seq\x18\x02 \x01(\x04R\tresumeSeq\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x82\x1b\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"\xd2\x1b\n" +
 	"\aRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12'\n" +
 	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\x12F\n" +
@@ -11146,7 +11219,8 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x10create_workspace\x18\x1f \x01(\v2\x1e.domestique.v1.CreateWorkspaceH\x00R\x0fcreateWorkspace\x12N\n" +
 	"\x11archive_workspace\x18  \x01(\v2\x1f.domestique.v1.ArchiveWorkspaceH\x00R\x10archiveWorkspace\x12K\n" +
 	"\x10delete_workspace\x18! \x01(\v2\x1e.domestique.v1.DeleteWorkspaceH\x00R\x0fdeleteWorkspace\x12K\n" +
-	"\x10import_workspace\x18\" \x01(\v2\x1e.domestique.v1.ImportWorkspaceH\x00R\x0fimportWorkspace\x12?\n" +
+	"\x10import_workspace\x18\" \x01(\v2\x1e.domestique.v1.ImportWorkspaceH\x00R\x0fimportWorkspace\x12N\n" +
+	"\x11restore_workspace\x18# \x01(\v2\x1f.domestique.v1.RestoreWorkspaceH\x00R\x10restoreWorkspace\x12?\n" +
 	"\fopen_session\x18( \x01(\v2\x1a.domestique.v1.OpenSessionH\x00R\vopenSession\x12B\n" +
 	"\rclose_session\x18) \x01(\v2\x1b.domestique.v1.CloseSessionH\x00R\fcloseSession\x12?\n" +
 	"\fsend_message\x18* \x01(\v2\x1a.domestique.v1.SendMessageH\x00R\vsendMessage\x128\n" +
@@ -11415,7 +11489,11 @@ const file_domestique_v1_domestique_proto_rawDesc = "" +
 	"\x10ArchiveWorkspace\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12#\n" +
 	"\rdelete_branch\x18\x02 \x01(\bR\fdeleteBranch\x12.\n" +
-	"\x13skip_archive_script\x18\x03 \x01(\bR\x11skipArchiveScript\"Y\n" +
+	"\x13skip_archive_script\x18\x03 \x01(\bR\x11skipArchiveScript\"T\n" +
+	"\x10RestoreWorkspace\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x1d\n" +
+	"\n" +
+	"skip_setup\x18\x02 \x01(\bR\tskipSetup\"Y\n" +
 	"\x0fDeleteWorkspace\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12#\n" +
 	"\rdelete_branch\x18\x02 \x01(\bR\fdeleteBranch\"\x83\x01\n" +
@@ -12031,7 +12109,7 @@ func file_domestique_v1_domestique_proto_rawDescGZIP() []byte {
 }
 
 var file_domestique_v1_domestique_proto_enumTypes = make([]protoimpl.EnumInfo, 21)
-var file_domestique_v1_domestique_proto_msgTypes = make([]protoimpl.MessageInfo, 129)
+var file_domestique_v1_domestique_proto_msgTypes = make([]protoimpl.MessageInfo, 130)
 var file_domestique_v1_domestique_proto_goTypes = []any{
 	(ProtocolVersion)(0),          // 0: domestique.v1.ProtocolVersion
 	(ErrorCode)(0),                // 1: domestique.v1.ErrorCode
@@ -12099,90 +12177,91 @@ var file_domestique_v1_domestique_proto_goTypes = []any{
 	(*ListWorkspaces)(nil),        // 63: domestique.v1.ListWorkspaces
 	(*CreateWorkspace)(nil),       // 64: domestique.v1.CreateWorkspace
 	(*ArchiveWorkspace)(nil),      // 65: domestique.v1.ArchiveWorkspace
-	(*DeleteWorkspace)(nil),       // 66: domestique.v1.DeleteWorkspace
-	(*ImportWorkspace)(nil),       // 67: domestique.v1.ImportWorkspace
-	(*ImportSession)(nil),         // 68: domestique.v1.ImportSession
-	(*Session)(nil),               // 69: domestique.v1.Session
-	(*OpenSession)(nil),           // 70: domestique.v1.OpenSession
-	(*CloseSession)(nil),          // 71: domestique.v1.CloseSession
-	(*ReopenSession)(nil),         // 72: domestique.v1.ReopenSession
-	(*Attachment)(nil),            // 73: domestique.v1.Attachment
-	(*SendMessage)(nil),           // 74: domestique.v1.SendMessage
-	(*Interrupt)(nil),             // 75: domestique.v1.Interrupt
-	(*RespondApproval)(nil),       // 76: domestique.v1.RespondApproval
-	(*AnswerQuestion)(nil),        // 77: domestique.v1.AnswerQuestion
-	(*UpdateSession)(nil),         // 78: domestique.v1.UpdateSession
-	(*ListModels)(nil),            // 79: domestique.v1.ListModels
-	(*ModelOption)(nil),           // 80: domestique.v1.ModelOption
-	(*ModelList)(nil),             // 81: domestique.v1.ModelList
-	(*GetTranscript)(nil),         // 82: domestique.v1.GetTranscript
-	(*TranscriptPage)(nil),        // 83: domestique.v1.TranscriptPage
-	(*TranscriptEntry)(nil),       // 84: domestique.v1.TranscriptEntry
-	(*TranscriptItem)(nil),        // 85: domestique.v1.TranscriptItem
-	(*ToolCall)(nil),              // 86: domestique.v1.ToolCall
-	(*FileChange)(nil),            // 87: domestique.v1.FileChange
-	(*ApprovalRequest)(nil),       // 88: domestique.v1.ApprovalRequest
-	(*AgentQuestion)(nil),         // 89: domestique.v1.AgentQuestion
-	(*QuestionOption)(nil),        // 90: domestique.v1.QuestionOption
-	(*TurnSummary)(nil),           // 91: domestique.v1.TurnSummary
-	(*AgentTask)(nil),             // 92: domestique.v1.AgentTask
-	(*AgentTaskStep)(nil),         // 93: domestique.v1.AgentTaskStep
-	(*RateLimit)(nil),             // 94: domestique.v1.RateLimit
-	(*RateLimitWindow)(nil),       // 95: domestique.v1.RateLimitWindow
-	(*GetDiff)(nil),               // 96: domestique.v1.GetDiff
-	(*Diff)(nil),                  // 97: domestique.v1.Diff
-	(*FileDiff)(nil),              // 98: domestique.v1.FileDiff
-	(*ListFiles)(nil),             // 99: domestique.v1.ListFiles
-	(*FileList)(nil),              // 100: domestique.v1.FileList
-	(*ReadFile)(nil),              // 101: domestique.v1.ReadFile
-	(*FileContent)(nil),           // 102: domestique.v1.FileContent
-	(*CreateToken)(nil),           // 103: domestique.v1.CreateToken
-	(*CreatedToken)(nil),          // 104: domestique.v1.CreatedToken
-	(*ListTokens)(nil),            // 105: domestique.v1.ListTokens
-	(*TokenList)(nil),             // 106: domestique.v1.TokenList
-	(*TokenInfo)(nil),             // 107: domestique.v1.TokenInfo
-	(*RevokeToken)(nil),           // 108: domestique.v1.RevokeToken
-	(*SandboxProvider)(nil),       // 109: domestique.v1.SandboxProvider
-	(*SandboxDefaults)(nil),       // 110: domestique.v1.SandboxDefaults
-	(*SandboxAccount)(nil),        // 111: domestique.v1.SandboxAccount
-	(*SandboxMachineType)(nil),    // 112: domestique.v1.SandboxMachineType
-	(*SandboxProviderList)(nil),   // 113: domestique.v1.SandboxProviderList
-	(*ListSandboxProviders)(nil),  // 114: domestique.v1.ListSandboxProviders
-	(*SaveSandboxProvider)(nil),   // 115: domestique.v1.SaveSandboxProvider
-	(*RemoveSandboxProvider)(nil), // 116: domestique.v1.RemoveSandboxProvider
-	(*Sandbox)(nil),               // 117: domestique.v1.Sandbox
-	(*SandboxList)(nil),           // 118: domestique.v1.SandboxList
-	(*ListSandboxes)(nil),         // 119: domestique.v1.ListSandboxes
-	(*GetSandbox)(nil),            // 120: domestique.v1.GetSandbox
-	(*CreateSandbox)(nil),         // 121: domestique.v1.CreateSandbox
-	(*ChangeSandbox)(nil),         // 122: domestique.v1.ChangeSandbox
-	(*OpenSandboxAccess)(nil),     // 123: domestique.v1.OpenSandboxAccess
-	(*DesktopAccess)(nil),         // 124: domestique.v1.DesktopAccess
-	(*PortAccess)(nil),            // 125: domestique.v1.PortAccess
-	(*SandboxAccess)(nil),         // 126: domestique.v1.SandboxAccess
-	(*McpServer)(nil),             // 127: domestique.v1.McpServer
-	(*McpServerList)(nil),         // 128: domestique.v1.McpServerList
-	(*ListMcpServers)(nil),        // 129: domestique.v1.ListMcpServers
-	(*SaveMcpServer)(nil),         // 130: domestique.v1.SaveMcpServer
-	(*RemoveMcpServer)(nil),       // 131: domestique.v1.RemoveMcpServer
-	(*ResolveMcpConfig)(nil),      // 132: domestique.v1.ResolveMcpConfig
-	(*McpConfig)(nil),             // 133: domestique.v1.McpConfig
-	(*CallAgentTool)(nil),         // 134: domestique.v1.CallAgentTool
-	(*AgentToolResult)(nil),       // 135: domestique.v1.AgentToolResult
-	(*ClientAction)(nil),          // 136: domestique.v1.ClientAction
-	(*CompleteClientAction)(nil),  // 137: domestique.v1.CompleteClientAction
-	(*Todo)(nil),                  // 138: domestique.v1.Todo
-	(*SaveTodos)(nil),             // 139: domestique.v1.SaveTodos
-	(*Artifact)(nil),              // 140: domestique.v1.Artifact
-	(*GetArtifact)(nil),           // 141: domestique.v1.GetArtifact
-	(*ArtifactContent)(nil),       // 142: domestique.v1.ArtifactContent
-	(*RemoveArtifact)(nil),        // 143: domestique.v1.RemoveArtifact
-	nil,                           // 144: domestique.v1.ProcessTarget.EnvEntry
-	nil,                           // 145: domestique.v1.AnswerQuestion.AnswersEntry
-	nil,                           // 146: domestique.v1.ApprovalRequest.AnswersEntry
-	nil,                           // 147: domestique.v1.CreateSandbox.LabelsEntry
-	nil,                           // 148: domestique.v1.SaveMcpServer.SetEnvEntry
-	nil,                           // 149: domestique.v1.SaveMcpServer.SetHeadersEntry
+	(*RestoreWorkspace)(nil),      // 66: domestique.v1.RestoreWorkspace
+	(*DeleteWorkspace)(nil),       // 67: domestique.v1.DeleteWorkspace
+	(*ImportWorkspace)(nil),       // 68: domestique.v1.ImportWorkspace
+	(*ImportSession)(nil),         // 69: domestique.v1.ImportSession
+	(*Session)(nil),               // 70: domestique.v1.Session
+	(*OpenSession)(nil),           // 71: domestique.v1.OpenSession
+	(*CloseSession)(nil),          // 72: domestique.v1.CloseSession
+	(*ReopenSession)(nil),         // 73: domestique.v1.ReopenSession
+	(*Attachment)(nil),            // 74: domestique.v1.Attachment
+	(*SendMessage)(nil),           // 75: domestique.v1.SendMessage
+	(*Interrupt)(nil),             // 76: domestique.v1.Interrupt
+	(*RespondApproval)(nil),       // 77: domestique.v1.RespondApproval
+	(*AnswerQuestion)(nil),        // 78: domestique.v1.AnswerQuestion
+	(*UpdateSession)(nil),         // 79: domestique.v1.UpdateSession
+	(*ListModels)(nil),            // 80: domestique.v1.ListModels
+	(*ModelOption)(nil),           // 81: domestique.v1.ModelOption
+	(*ModelList)(nil),             // 82: domestique.v1.ModelList
+	(*GetTranscript)(nil),         // 83: domestique.v1.GetTranscript
+	(*TranscriptPage)(nil),        // 84: domestique.v1.TranscriptPage
+	(*TranscriptEntry)(nil),       // 85: domestique.v1.TranscriptEntry
+	(*TranscriptItem)(nil),        // 86: domestique.v1.TranscriptItem
+	(*ToolCall)(nil),              // 87: domestique.v1.ToolCall
+	(*FileChange)(nil),            // 88: domestique.v1.FileChange
+	(*ApprovalRequest)(nil),       // 89: domestique.v1.ApprovalRequest
+	(*AgentQuestion)(nil),         // 90: domestique.v1.AgentQuestion
+	(*QuestionOption)(nil),        // 91: domestique.v1.QuestionOption
+	(*TurnSummary)(nil),           // 92: domestique.v1.TurnSummary
+	(*AgentTask)(nil),             // 93: domestique.v1.AgentTask
+	(*AgentTaskStep)(nil),         // 94: domestique.v1.AgentTaskStep
+	(*RateLimit)(nil),             // 95: domestique.v1.RateLimit
+	(*RateLimitWindow)(nil),       // 96: domestique.v1.RateLimitWindow
+	(*GetDiff)(nil),               // 97: domestique.v1.GetDiff
+	(*Diff)(nil),                  // 98: domestique.v1.Diff
+	(*FileDiff)(nil),              // 99: domestique.v1.FileDiff
+	(*ListFiles)(nil),             // 100: domestique.v1.ListFiles
+	(*FileList)(nil),              // 101: domestique.v1.FileList
+	(*ReadFile)(nil),              // 102: domestique.v1.ReadFile
+	(*FileContent)(nil),           // 103: domestique.v1.FileContent
+	(*CreateToken)(nil),           // 104: domestique.v1.CreateToken
+	(*CreatedToken)(nil),          // 105: domestique.v1.CreatedToken
+	(*ListTokens)(nil),            // 106: domestique.v1.ListTokens
+	(*TokenList)(nil),             // 107: domestique.v1.TokenList
+	(*TokenInfo)(nil),             // 108: domestique.v1.TokenInfo
+	(*RevokeToken)(nil),           // 109: domestique.v1.RevokeToken
+	(*SandboxProvider)(nil),       // 110: domestique.v1.SandboxProvider
+	(*SandboxDefaults)(nil),       // 111: domestique.v1.SandboxDefaults
+	(*SandboxAccount)(nil),        // 112: domestique.v1.SandboxAccount
+	(*SandboxMachineType)(nil),    // 113: domestique.v1.SandboxMachineType
+	(*SandboxProviderList)(nil),   // 114: domestique.v1.SandboxProviderList
+	(*ListSandboxProviders)(nil),  // 115: domestique.v1.ListSandboxProviders
+	(*SaveSandboxProvider)(nil),   // 116: domestique.v1.SaveSandboxProvider
+	(*RemoveSandboxProvider)(nil), // 117: domestique.v1.RemoveSandboxProvider
+	(*Sandbox)(nil),               // 118: domestique.v1.Sandbox
+	(*SandboxList)(nil),           // 119: domestique.v1.SandboxList
+	(*ListSandboxes)(nil),         // 120: domestique.v1.ListSandboxes
+	(*GetSandbox)(nil),            // 121: domestique.v1.GetSandbox
+	(*CreateSandbox)(nil),         // 122: domestique.v1.CreateSandbox
+	(*ChangeSandbox)(nil),         // 123: domestique.v1.ChangeSandbox
+	(*OpenSandboxAccess)(nil),     // 124: domestique.v1.OpenSandboxAccess
+	(*DesktopAccess)(nil),         // 125: domestique.v1.DesktopAccess
+	(*PortAccess)(nil),            // 126: domestique.v1.PortAccess
+	(*SandboxAccess)(nil),         // 127: domestique.v1.SandboxAccess
+	(*McpServer)(nil),             // 128: domestique.v1.McpServer
+	(*McpServerList)(nil),         // 129: domestique.v1.McpServerList
+	(*ListMcpServers)(nil),        // 130: domestique.v1.ListMcpServers
+	(*SaveMcpServer)(nil),         // 131: domestique.v1.SaveMcpServer
+	(*RemoveMcpServer)(nil),       // 132: domestique.v1.RemoveMcpServer
+	(*ResolveMcpConfig)(nil),      // 133: domestique.v1.ResolveMcpConfig
+	(*McpConfig)(nil),             // 134: domestique.v1.McpConfig
+	(*CallAgentTool)(nil),         // 135: domestique.v1.CallAgentTool
+	(*AgentToolResult)(nil),       // 136: domestique.v1.AgentToolResult
+	(*ClientAction)(nil),          // 137: domestique.v1.ClientAction
+	(*CompleteClientAction)(nil),  // 138: domestique.v1.CompleteClientAction
+	(*Todo)(nil),                  // 139: domestique.v1.Todo
+	(*SaveTodos)(nil),             // 140: domestique.v1.SaveTodos
+	(*Artifact)(nil),              // 141: domestique.v1.Artifact
+	(*GetArtifact)(nil),           // 142: domestique.v1.GetArtifact
+	(*ArtifactContent)(nil),       // 143: domestique.v1.ArtifactContent
+	(*RemoveArtifact)(nil),        // 144: domestique.v1.RemoveArtifact
+	nil,                           // 145: domestique.v1.ProcessTarget.EnvEntry
+	nil,                           // 146: domestique.v1.AnswerQuestion.AnswersEntry
+	nil,                           // 147: domestique.v1.ApprovalRequest.AnswersEntry
+	nil,                           // 148: domestique.v1.CreateSandbox.LabelsEntry
+	nil,                           // 149: domestique.v1.SaveMcpServer.SetEnvEntry
+	nil,                           // 150: domestique.v1.SaveMcpServer.SetHeadersEntry
 }
 var file_domestique_v1_domestique_proto_depIdxs = []int32{
 	23,  // 0: domestique.v1.ClientFrame.hello:type_name -> domestique.v1.Hello
@@ -12207,170 +12286,171 @@ var file_domestique_v1_domestique_proto_depIdxs = []int32{
 	63,  // 19: domestique.v1.Request.list_workspaces:type_name -> domestique.v1.ListWorkspaces
 	64,  // 20: domestique.v1.Request.create_workspace:type_name -> domestique.v1.CreateWorkspace
 	65,  // 21: domestique.v1.Request.archive_workspace:type_name -> domestique.v1.ArchiveWorkspace
-	66,  // 22: domestique.v1.Request.delete_workspace:type_name -> domestique.v1.DeleteWorkspace
-	67,  // 23: domestique.v1.Request.import_workspace:type_name -> domestique.v1.ImportWorkspace
-	70,  // 24: domestique.v1.Request.open_session:type_name -> domestique.v1.OpenSession
-	71,  // 25: domestique.v1.Request.close_session:type_name -> domestique.v1.CloseSession
-	74,  // 26: domestique.v1.Request.send_message:type_name -> domestique.v1.SendMessage
-	75,  // 27: domestique.v1.Request.interrupt:type_name -> domestique.v1.Interrupt
-	76,  // 28: domestique.v1.Request.respond_approval:type_name -> domestique.v1.RespondApproval
-	77,  // 29: domestique.v1.Request.answer_question:type_name -> domestique.v1.AnswerQuestion
-	78,  // 30: domestique.v1.Request.update_session:type_name -> domestique.v1.UpdateSession
-	79,  // 31: domestique.v1.Request.list_models:type_name -> domestique.v1.ListModels
-	82,  // 32: domestique.v1.Request.get_transcript:type_name -> domestique.v1.GetTranscript
-	72,  // 33: domestique.v1.Request.reopen_session:type_name -> domestique.v1.ReopenSession
-	96,  // 34: domestique.v1.Request.get_diff:type_name -> domestique.v1.GetDiff
-	99,  // 35: domestique.v1.Request.list_files:type_name -> domestique.v1.ListFiles
-	101, // 36: domestique.v1.Request.read_file:type_name -> domestique.v1.ReadFile
-	114, // 37: domestique.v1.Request.list_sandbox_providers:type_name -> domestique.v1.ListSandboxProviders
-	115, // 38: domestique.v1.Request.save_sandbox_provider:type_name -> domestique.v1.SaveSandboxProvider
-	116, // 39: domestique.v1.Request.remove_sandbox_provider:type_name -> domestique.v1.RemoveSandboxProvider
-	119, // 40: domestique.v1.Request.list_sandboxes:type_name -> domestique.v1.ListSandboxes
-	120, // 41: domestique.v1.Request.get_sandbox:type_name -> domestique.v1.GetSandbox
-	121, // 42: domestique.v1.Request.create_sandbox:type_name -> domestique.v1.CreateSandbox
-	122, // 43: domestique.v1.Request.change_sandbox:type_name -> domestique.v1.ChangeSandbox
-	123, // 44: domestique.v1.Request.open_sandbox_access:type_name -> domestique.v1.OpenSandboxAccess
-	129, // 45: domestique.v1.Request.list_mcp_servers:type_name -> domestique.v1.ListMcpServers
-	130, // 46: domestique.v1.Request.save_mcp_server:type_name -> domestique.v1.SaveMcpServer
-	131, // 47: domestique.v1.Request.remove_mcp_server:type_name -> domestique.v1.RemoveMcpServer
-	132, // 48: domestique.v1.Request.resolve_mcp_config:type_name -> domestique.v1.ResolveMcpConfig
-	134, // 49: domestique.v1.Request.call_agent_tool:type_name -> domestique.v1.CallAgentTool
-	137, // 50: domestique.v1.Request.complete_client_action:type_name -> domestique.v1.CompleteClientAction
-	139, // 51: domestique.v1.Request.save_todos:type_name -> domestique.v1.SaveTodos
-	141, // 52: domestique.v1.Request.get_artifact:type_name -> domestique.v1.GetArtifact
-	143, // 53: domestique.v1.Request.remove_artifact:type_name -> domestique.v1.RemoveArtifact
-	40,  // 54: domestique.v1.Request.process_input:type_name -> domestique.v1.ProcessInput
-	41,  // 55: domestique.v1.Request.resize_process:type_name -> domestique.v1.ResizeProcess
-	42,  // 56: domestique.v1.Request.signal_process:type_name -> domestique.v1.SignalProcess
-	103, // 57: domestique.v1.Request.create_token:type_name -> domestique.v1.CreateToken
-	105, // 58: domestique.v1.Request.list_tokens:type_name -> domestique.v1.ListTokens
-	108, // 59: domestique.v1.Request.revoke_token:type_name -> domestique.v1.RevokeToken
-	32,  // 60: domestique.v1.Response.error:type_name -> domestique.v1.Error
-	31,  // 61: domestique.v1.Response.empty:type_name -> domestique.v1.Empty
-	34,  // 62: domestique.v1.Response.server_info:type_name -> domestique.v1.ServerInfo
-	45,  // 63: domestique.v1.Response.subscribe:type_name -> domestique.v1.SubscribeResult
-	57,  // 64: domestique.v1.Response.repositories:type_name -> domestique.v1.RepositoryList
-	56,  // 65: domestique.v1.Response.repository:type_name -> domestique.v1.Repository
-	62,  // 66: domestique.v1.Response.workspaces:type_name -> domestique.v1.WorkspaceList
-	61,  // 67: domestique.v1.Response.workspace:type_name -> domestique.v1.Workspace
-	69,  // 68: domestique.v1.Response.session:type_name -> domestique.v1.Session
-	81,  // 69: domestique.v1.Response.models:type_name -> domestique.v1.ModelList
-	83,  // 70: domestique.v1.Response.transcript:type_name -> domestique.v1.TranscriptPage
-	97,  // 71: domestique.v1.Response.diff:type_name -> domestique.v1.Diff
-	100, // 72: domestique.v1.Response.files:type_name -> domestique.v1.FileList
-	102, // 73: domestique.v1.Response.file:type_name -> domestique.v1.FileContent
-	104, // 74: domestique.v1.Response.created_token:type_name -> domestique.v1.CreatedToken
-	106, // 75: domestique.v1.Response.tokens:type_name -> domestique.v1.TokenList
-	113, // 76: domestique.v1.Response.sandbox_providers:type_name -> domestique.v1.SandboxProviderList
-	109, // 77: domestique.v1.Response.sandbox_provider:type_name -> domestique.v1.SandboxProvider
-	118, // 78: domestique.v1.Response.sandboxes:type_name -> domestique.v1.SandboxList
-	117, // 79: domestique.v1.Response.sandbox:type_name -> domestique.v1.Sandbox
-	126, // 80: domestique.v1.Response.sandbox_access:type_name -> domestique.v1.SandboxAccess
-	128, // 81: domestique.v1.Response.mcp_servers:type_name -> domestique.v1.McpServerList
-	127, // 82: domestique.v1.Response.mcp_server:type_name -> domestique.v1.McpServer
-	133, // 83: domestique.v1.Response.mcp_config:type_name -> domestique.v1.McpConfig
-	135, // 84: domestique.v1.Response.agent_tool_result:type_name -> domestique.v1.AgentToolResult
-	142, // 85: domestique.v1.Response.artifact:type_name -> domestique.v1.ArtifactContent
-	1,   // 86: domestique.v1.Error.code:type_name -> domestique.v1.ErrorCode
-	5,   // 87: domestique.v1.ServerInfo.providers:type_name -> domestique.v1.Provider
-	109, // 88: domestique.v1.ServerInfo.sandbox_providers:type_name -> domestique.v1.SandboxProvider
-	43,  // 89: domestique.v1.Subscribe.server:type_name -> domestique.v1.ServerTarget
-	44,  // 90: domestique.v1.Subscribe.session:type_name -> domestique.v1.SessionTarget
-	36,  // 91: domestique.v1.Subscribe.process:type_name -> domestique.v1.ProcessTarget
-	144, // 92: domestique.v1.ProcessTarget.env:type_name -> domestique.v1.ProcessTarget.EnvEntry
-	2,   // 93: domestique.v1.ProcessOutput.stream:type_name -> domestique.v1.OutputStream
-	48,  // 94: domestique.v1.Event.server_snapshot:type_name -> domestique.v1.ServerSnapshot
-	56,  // 95: domestique.v1.Event.repository_upserted:type_name -> domestique.v1.Repository
-	61,  // 96: domestique.v1.Event.workspace_upserted:type_name -> domestique.v1.Workspace
-	69,  // 97: domestique.v1.Event.session_upserted:type_name -> domestique.v1.Session
-	136, // 98: domestique.v1.Event.client_action:type_name -> domestique.v1.ClientAction
-	85,  // 99: domestique.v1.Event.item_upserted:type_name -> domestique.v1.TranscriptItem
-	49,  // 100: domestique.v1.Event.append_text:type_name -> domestique.v1.AppendText
-	50,  // 101: domestique.v1.Event.turn_started:type_name -> domestique.v1.TurnStarted
-	51,  // 102: domestique.v1.Event.turn_ended:type_name -> domestique.v1.TurnEnded
-	52,  // 103: domestique.v1.Event.status:type_name -> domestique.v1.StatusLine
-	92,  // 104: domestique.v1.Event.task:type_name -> domestique.v1.AgentTask
-	94,  // 105: domestique.v1.Event.rate_limit:type_name -> domestique.v1.RateLimit
-	53,  // 106: domestique.v1.Event.exited:type_name -> domestique.v1.AgentExited
-	54,  // 107: domestique.v1.Event.auto_turn_started:type_name -> domestique.v1.AutoTurnStarted
-	81,  // 108: domestique.v1.Event.models:type_name -> domestique.v1.ModelList
-	55,  // 109: domestique.v1.Event.replay_done:type_name -> domestique.v1.ReplayDone
-	37,  // 110: domestique.v1.Event.process_started:type_name -> domestique.v1.ProcessStarted
-	38,  // 111: domestique.v1.Event.process_output:type_name -> domestique.v1.ProcessOutput
-	39,  // 112: domestique.v1.Event.process_exited:type_name -> domestique.v1.ProcessExited
-	56,  // 113: domestique.v1.ServerSnapshot.repositories:type_name -> domestique.v1.Repository
-	61,  // 114: domestique.v1.ServerSnapshot.workspaces:type_name -> domestique.v1.Workspace
-	69,  // 115: domestique.v1.ServerSnapshot.sessions:type_name -> domestique.v1.Session
-	91,  // 116: domestique.v1.TurnEnded.summary:type_name -> domestique.v1.TurnSummary
-	3,   // 117: domestique.v1.Repository.ship_mode:type_name -> domestique.v1.ShipMode
-	56,  // 118: domestique.v1.RepositoryList.repositories:type_name -> domestique.v1.Repository
-	4,   // 119: domestique.v1.Workspace.state:type_name -> domestique.v1.WorkspaceState
-	138, // 120: domestique.v1.Workspace.todos:type_name -> domestique.v1.Todo
-	140, // 121: domestique.v1.Workspace.artifacts:type_name -> domestique.v1.Artifact
-	61,  // 122: domestique.v1.WorkspaceList.workspaces:type_name -> domestique.v1.Workspace
-	70,  // 123: domestique.v1.CreateWorkspace.session:type_name -> domestique.v1.OpenSession
-	61,  // 124: domestique.v1.ImportWorkspace.workspace:type_name -> domestique.v1.Workspace
-	68,  // 125: domestique.v1.ImportWorkspace.sessions:type_name -> domestique.v1.ImportSession
-	69,  // 126: domestique.v1.ImportSession.session:type_name -> domestique.v1.Session
-	85,  // 127: domestique.v1.ImportSession.items:type_name -> domestique.v1.TranscriptItem
-	5,   // 128: domestique.v1.Session.provider:type_name -> domestique.v1.Provider
-	6,   // 129: domestique.v1.Session.permission_mode:type_name -> domestique.v1.PermissionMode
-	7,   // 130: domestique.v1.Session.activity:type_name -> domestique.v1.SessionActivity
-	5,   // 131: domestique.v1.OpenSession.provider:type_name -> domestique.v1.Provider
-	6,   // 132: domestique.v1.OpenSession.permission_mode:type_name -> domestique.v1.PermissionMode
-	73,  // 133: domestique.v1.SendMessage.attachments:type_name -> domestique.v1.Attachment
-	8,   // 134: domestique.v1.RespondApproval.decision:type_name -> domestique.v1.Decision
-	145, // 135: domestique.v1.AnswerQuestion.answers:type_name -> domestique.v1.AnswerQuestion.AnswersEntry
-	6,   // 136: domestique.v1.UpdateSession.permission_mode:type_name -> domestique.v1.PermissionMode
-	5,   // 137: domestique.v1.ListModels.provider:type_name -> domestique.v1.Provider
-	80,  // 138: domestique.v1.ModelList.models:type_name -> domestique.v1.ModelOption
-	84,  // 139: domestique.v1.TranscriptPage.entries:type_name -> domestique.v1.TranscriptEntry
-	85,  // 140: domestique.v1.TranscriptEntry.item:type_name -> domestique.v1.TranscriptItem
-	86,  // 141: domestique.v1.TranscriptItem.tool:type_name -> domestique.v1.ToolCall
-	88,  // 142: domestique.v1.TranscriptItem.approval:type_name -> domestique.v1.ApprovalRequest
-	91,  // 143: domestique.v1.TranscriptItem.turn_summary:type_name -> domestique.v1.TurnSummary
-	9,   // 144: domestique.v1.ToolCall.status:type_name -> domestique.v1.ToolStatus
-	87,  // 145: domestique.v1.ToolCall.file_changes:type_name -> domestique.v1.FileChange
-	10,  // 146: domestique.v1.ApprovalRequest.resolution:type_name -> domestique.v1.ApprovalResolution
-	89,  // 147: domestique.v1.ApprovalRequest.questions:type_name -> domestique.v1.AgentQuestion
-	146, // 148: domestique.v1.ApprovalRequest.answers:type_name -> domestique.v1.ApprovalRequest.AnswersEntry
-	90,  // 149: domestique.v1.AgentQuestion.options:type_name -> domestique.v1.QuestionOption
-	11,  // 150: domestique.v1.AgentTask.status:type_name -> domestique.v1.AgentTaskStatus
-	93,  // 151: domestique.v1.AgentTask.steps:type_name -> domestique.v1.AgentTaskStep
-	95,  // 152: domestique.v1.RateLimit.windows:type_name -> domestique.v1.RateLimitWindow
-	98,  // 153: domestique.v1.Diff.files:type_name -> domestique.v1.FileDiff
-	12,  // 154: domestique.v1.FileDiff.status:type_name -> domestique.v1.FileDiffStatus
-	13,  // 155: domestique.v1.CreateToken.scope:type_name -> domestique.v1.TokenScope
-	107, // 156: domestique.v1.CreatedToken.info:type_name -> domestique.v1.TokenInfo
-	107, // 157: domestique.v1.TokenList.tokens:type_name -> domestique.v1.TokenInfo
-	13,  // 158: domestique.v1.TokenInfo.scope:type_name -> domestique.v1.TokenScope
-	14,  // 159: domestique.v1.SandboxProvider.kind:type_name -> domestique.v1.SandboxKind
-	110, // 160: domestique.v1.SandboxProvider.defaults:type_name -> domestique.v1.SandboxDefaults
-	15,  // 161: domestique.v1.SandboxProvider.credential_source:type_name -> domestique.v1.SandboxCredentialSource
-	111, // 162: domestique.v1.SandboxProvider.account:type_name -> domestique.v1.SandboxAccount
-	112, // 163: domestique.v1.SandboxAccount.machine_types:type_name -> domestique.v1.SandboxMachineType
-	109, // 164: domestique.v1.SandboxProviderList.providers:type_name -> domestique.v1.SandboxProvider
-	109, // 165: domestique.v1.SaveSandboxProvider.provider:type_name -> domestique.v1.SandboxProvider
-	16,  // 166: domestique.v1.Sandbox.phase:type_name -> domestique.v1.SandboxPhase
-	117, // 167: domestique.v1.SandboxList.sandboxes:type_name -> domestique.v1.Sandbox
-	147, // 168: domestique.v1.CreateSandbox.labels:type_name -> domestique.v1.CreateSandbox.LabelsEntry
-	17,  // 169: domestique.v1.ChangeSandbox.action:type_name -> domestique.v1.SandboxAction
-	124, // 170: domestique.v1.OpenSandboxAccess.desktop:type_name -> domestique.v1.DesktopAccess
-	125, // 171: domestique.v1.OpenSandboxAccess.port:type_name -> domestique.v1.PortAccess
-	18,  // 172: domestique.v1.McpServer.transport:type_name -> domestique.v1.McpTransport
-	127, // 173: domestique.v1.McpServerList.servers:type_name -> domestique.v1.McpServer
-	127, // 174: domestique.v1.SaveMcpServer.server:type_name -> domestique.v1.McpServer
-	148, // 175: domestique.v1.SaveMcpServer.set_env:type_name -> domestique.v1.SaveMcpServer.SetEnvEntry
-	149, // 176: domestique.v1.SaveMcpServer.set_headers:type_name -> domestique.v1.SaveMcpServer.SetHeadersEntry
-	19,  // 177: domestique.v1.Todo.status:type_name -> domestique.v1.TodoStatus
-	138, // 178: domestique.v1.SaveTodos.todos:type_name -> domestique.v1.Todo
-	20,  // 179: domestique.v1.Artifact.format:type_name -> domestique.v1.ArtifactFormat
-	140, // 180: domestique.v1.ArtifactContent.artifact:type_name -> domestique.v1.Artifact
-	181, // [181:181] is the sub-list for method output_type
-	181, // [181:181] is the sub-list for method input_type
-	181, // [181:181] is the sub-list for extension type_name
-	181, // [181:181] is the sub-list for extension extendee
-	0,   // [0:181] is the sub-list for field type_name
+	67,  // 22: domestique.v1.Request.delete_workspace:type_name -> domestique.v1.DeleteWorkspace
+	68,  // 23: domestique.v1.Request.import_workspace:type_name -> domestique.v1.ImportWorkspace
+	66,  // 24: domestique.v1.Request.restore_workspace:type_name -> domestique.v1.RestoreWorkspace
+	71,  // 25: domestique.v1.Request.open_session:type_name -> domestique.v1.OpenSession
+	72,  // 26: domestique.v1.Request.close_session:type_name -> domestique.v1.CloseSession
+	75,  // 27: domestique.v1.Request.send_message:type_name -> domestique.v1.SendMessage
+	76,  // 28: domestique.v1.Request.interrupt:type_name -> domestique.v1.Interrupt
+	77,  // 29: domestique.v1.Request.respond_approval:type_name -> domestique.v1.RespondApproval
+	78,  // 30: domestique.v1.Request.answer_question:type_name -> domestique.v1.AnswerQuestion
+	79,  // 31: domestique.v1.Request.update_session:type_name -> domestique.v1.UpdateSession
+	80,  // 32: domestique.v1.Request.list_models:type_name -> domestique.v1.ListModels
+	83,  // 33: domestique.v1.Request.get_transcript:type_name -> domestique.v1.GetTranscript
+	73,  // 34: domestique.v1.Request.reopen_session:type_name -> domestique.v1.ReopenSession
+	97,  // 35: domestique.v1.Request.get_diff:type_name -> domestique.v1.GetDiff
+	100, // 36: domestique.v1.Request.list_files:type_name -> domestique.v1.ListFiles
+	102, // 37: domestique.v1.Request.read_file:type_name -> domestique.v1.ReadFile
+	115, // 38: domestique.v1.Request.list_sandbox_providers:type_name -> domestique.v1.ListSandboxProviders
+	116, // 39: domestique.v1.Request.save_sandbox_provider:type_name -> domestique.v1.SaveSandboxProvider
+	117, // 40: domestique.v1.Request.remove_sandbox_provider:type_name -> domestique.v1.RemoveSandboxProvider
+	120, // 41: domestique.v1.Request.list_sandboxes:type_name -> domestique.v1.ListSandboxes
+	121, // 42: domestique.v1.Request.get_sandbox:type_name -> domestique.v1.GetSandbox
+	122, // 43: domestique.v1.Request.create_sandbox:type_name -> domestique.v1.CreateSandbox
+	123, // 44: domestique.v1.Request.change_sandbox:type_name -> domestique.v1.ChangeSandbox
+	124, // 45: domestique.v1.Request.open_sandbox_access:type_name -> domestique.v1.OpenSandboxAccess
+	130, // 46: domestique.v1.Request.list_mcp_servers:type_name -> domestique.v1.ListMcpServers
+	131, // 47: domestique.v1.Request.save_mcp_server:type_name -> domestique.v1.SaveMcpServer
+	132, // 48: domestique.v1.Request.remove_mcp_server:type_name -> domestique.v1.RemoveMcpServer
+	133, // 49: domestique.v1.Request.resolve_mcp_config:type_name -> domestique.v1.ResolveMcpConfig
+	135, // 50: domestique.v1.Request.call_agent_tool:type_name -> domestique.v1.CallAgentTool
+	138, // 51: domestique.v1.Request.complete_client_action:type_name -> domestique.v1.CompleteClientAction
+	140, // 52: domestique.v1.Request.save_todos:type_name -> domestique.v1.SaveTodos
+	142, // 53: domestique.v1.Request.get_artifact:type_name -> domestique.v1.GetArtifact
+	144, // 54: domestique.v1.Request.remove_artifact:type_name -> domestique.v1.RemoveArtifact
+	40,  // 55: domestique.v1.Request.process_input:type_name -> domestique.v1.ProcessInput
+	41,  // 56: domestique.v1.Request.resize_process:type_name -> domestique.v1.ResizeProcess
+	42,  // 57: domestique.v1.Request.signal_process:type_name -> domestique.v1.SignalProcess
+	104, // 58: domestique.v1.Request.create_token:type_name -> domestique.v1.CreateToken
+	106, // 59: domestique.v1.Request.list_tokens:type_name -> domestique.v1.ListTokens
+	109, // 60: domestique.v1.Request.revoke_token:type_name -> domestique.v1.RevokeToken
+	32,  // 61: domestique.v1.Response.error:type_name -> domestique.v1.Error
+	31,  // 62: domestique.v1.Response.empty:type_name -> domestique.v1.Empty
+	34,  // 63: domestique.v1.Response.server_info:type_name -> domestique.v1.ServerInfo
+	45,  // 64: domestique.v1.Response.subscribe:type_name -> domestique.v1.SubscribeResult
+	57,  // 65: domestique.v1.Response.repositories:type_name -> domestique.v1.RepositoryList
+	56,  // 66: domestique.v1.Response.repository:type_name -> domestique.v1.Repository
+	62,  // 67: domestique.v1.Response.workspaces:type_name -> domestique.v1.WorkspaceList
+	61,  // 68: domestique.v1.Response.workspace:type_name -> domestique.v1.Workspace
+	70,  // 69: domestique.v1.Response.session:type_name -> domestique.v1.Session
+	82,  // 70: domestique.v1.Response.models:type_name -> domestique.v1.ModelList
+	84,  // 71: domestique.v1.Response.transcript:type_name -> domestique.v1.TranscriptPage
+	98,  // 72: domestique.v1.Response.diff:type_name -> domestique.v1.Diff
+	101, // 73: domestique.v1.Response.files:type_name -> domestique.v1.FileList
+	103, // 74: domestique.v1.Response.file:type_name -> domestique.v1.FileContent
+	105, // 75: domestique.v1.Response.created_token:type_name -> domestique.v1.CreatedToken
+	107, // 76: domestique.v1.Response.tokens:type_name -> domestique.v1.TokenList
+	114, // 77: domestique.v1.Response.sandbox_providers:type_name -> domestique.v1.SandboxProviderList
+	110, // 78: domestique.v1.Response.sandbox_provider:type_name -> domestique.v1.SandboxProvider
+	119, // 79: domestique.v1.Response.sandboxes:type_name -> domestique.v1.SandboxList
+	118, // 80: domestique.v1.Response.sandbox:type_name -> domestique.v1.Sandbox
+	127, // 81: domestique.v1.Response.sandbox_access:type_name -> domestique.v1.SandboxAccess
+	129, // 82: domestique.v1.Response.mcp_servers:type_name -> domestique.v1.McpServerList
+	128, // 83: domestique.v1.Response.mcp_server:type_name -> domestique.v1.McpServer
+	134, // 84: domestique.v1.Response.mcp_config:type_name -> domestique.v1.McpConfig
+	136, // 85: domestique.v1.Response.agent_tool_result:type_name -> domestique.v1.AgentToolResult
+	143, // 86: domestique.v1.Response.artifact:type_name -> domestique.v1.ArtifactContent
+	1,   // 87: domestique.v1.Error.code:type_name -> domestique.v1.ErrorCode
+	5,   // 88: domestique.v1.ServerInfo.providers:type_name -> domestique.v1.Provider
+	110, // 89: domestique.v1.ServerInfo.sandbox_providers:type_name -> domestique.v1.SandboxProvider
+	43,  // 90: domestique.v1.Subscribe.server:type_name -> domestique.v1.ServerTarget
+	44,  // 91: domestique.v1.Subscribe.session:type_name -> domestique.v1.SessionTarget
+	36,  // 92: domestique.v1.Subscribe.process:type_name -> domestique.v1.ProcessTarget
+	145, // 93: domestique.v1.ProcessTarget.env:type_name -> domestique.v1.ProcessTarget.EnvEntry
+	2,   // 94: domestique.v1.ProcessOutput.stream:type_name -> domestique.v1.OutputStream
+	48,  // 95: domestique.v1.Event.server_snapshot:type_name -> domestique.v1.ServerSnapshot
+	56,  // 96: domestique.v1.Event.repository_upserted:type_name -> domestique.v1.Repository
+	61,  // 97: domestique.v1.Event.workspace_upserted:type_name -> domestique.v1.Workspace
+	70,  // 98: domestique.v1.Event.session_upserted:type_name -> domestique.v1.Session
+	137, // 99: domestique.v1.Event.client_action:type_name -> domestique.v1.ClientAction
+	86,  // 100: domestique.v1.Event.item_upserted:type_name -> domestique.v1.TranscriptItem
+	49,  // 101: domestique.v1.Event.append_text:type_name -> domestique.v1.AppendText
+	50,  // 102: domestique.v1.Event.turn_started:type_name -> domestique.v1.TurnStarted
+	51,  // 103: domestique.v1.Event.turn_ended:type_name -> domestique.v1.TurnEnded
+	52,  // 104: domestique.v1.Event.status:type_name -> domestique.v1.StatusLine
+	93,  // 105: domestique.v1.Event.task:type_name -> domestique.v1.AgentTask
+	95,  // 106: domestique.v1.Event.rate_limit:type_name -> domestique.v1.RateLimit
+	53,  // 107: domestique.v1.Event.exited:type_name -> domestique.v1.AgentExited
+	54,  // 108: domestique.v1.Event.auto_turn_started:type_name -> domestique.v1.AutoTurnStarted
+	82,  // 109: domestique.v1.Event.models:type_name -> domestique.v1.ModelList
+	55,  // 110: domestique.v1.Event.replay_done:type_name -> domestique.v1.ReplayDone
+	37,  // 111: domestique.v1.Event.process_started:type_name -> domestique.v1.ProcessStarted
+	38,  // 112: domestique.v1.Event.process_output:type_name -> domestique.v1.ProcessOutput
+	39,  // 113: domestique.v1.Event.process_exited:type_name -> domestique.v1.ProcessExited
+	56,  // 114: domestique.v1.ServerSnapshot.repositories:type_name -> domestique.v1.Repository
+	61,  // 115: domestique.v1.ServerSnapshot.workspaces:type_name -> domestique.v1.Workspace
+	70,  // 116: domestique.v1.ServerSnapshot.sessions:type_name -> domestique.v1.Session
+	92,  // 117: domestique.v1.TurnEnded.summary:type_name -> domestique.v1.TurnSummary
+	3,   // 118: domestique.v1.Repository.ship_mode:type_name -> domestique.v1.ShipMode
+	56,  // 119: domestique.v1.RepositoryList.repositories:type_name -> domestique.v1.Repository
+	4,   // 120: domestique.v1.Workspace.state:type_name -> domestique.v1.WorkspaceState
+	139, // 121: domestique.v1.Workspace.todos:type_name -> domestique.v1.Todo
+	141, // 122: domestique.v1.Workspace.artifacts:type_name -> domestique.v1.Artifact
+	61,  // 123: domestique.v1.WorkspaceList.workspaces:type_name -> domestique.v1.Workspace
+	71,  // 124: domestique.v1.CreateWorkspace.session:type_name -> domestique.v1.OpenSession
+	61,  // 125: domestique.v1.ImportWorkspace.workspace:type_name -> domestique.v1.Workspace
+	69,  // 126: domestique.v1.ImportWorkspace.sessions:type_name -> domestique.v1.ImportSession
+	70,  // 127: domestique.v1.ImportSession.session:type_name -> domestique.v1.Session
+	86,  // 128: domestique.v1.ImportSession.items:type_name -> domestique.v1.TranscriptItem
+	5,   // 129: domestique.v1.Session.provider:type_name -> domestique.v1.Provider
+	6,   // 130: domestique.v1.Session.permission_mode:type_name -> domestique.v1.PermissionMode
+	7,   // 131: domestique.v1.Session.activity:type_name -> domestique.v1.SessionActivity
+	5,   // 132: domestique.v1.OpenSession.provider:type_name -> domestique.v1.Provider
+	6,   // 133: domestique.v1.OpenSession.permission_mode:type_name -> domestique.v1.PermissionMode
+	74,  // 134: domestique.v1.SendMessage.attachments:type_name -> domestique.v1.Attachment
+	8,   // 135: domestique.v1.RespondApproval.decision:type_name -> domestique.v1.Decision
+	146, // 136: domestique.v1.AnswerQuestion.answers:type_name -> domestique.v1.AnswerQuestion.AnswersEntry
+	6,   // 137: domestique.v1.UpdateSession.permission_mode:type_name -> domestique.v1.PermissionMode
+	5,   // 138: domestique.v1.ListModels.provider:type_name -> domestique.v1.Provider
+	81,  // 139: domestique.v1.ModelList.models:type_name -> domestique.v1.ModelOption
+	85,  // 140: domestique.v1.TranscriptPage.entries:type_name -> domestique.v1.TranscriptEntry
+	86,  // 141: domestique.v1.TranscriptEntry.item:type_name -> domestique.v1.TranscriptItem
+	87,  // 142: domestique.v1.TranscriptItem.tool:type_name -> domestique.v1.ToolCall
+	89,  // 143: domestique.v1.TranscriptItem.approval:type_name -> domestique.v1.ApprovalRequest
+	92,  // 144: domestique.v1.TranscriptItem.turn_summary:type_name -> domestique.v1.TurnSummary
+	9,   // 145: domestique.v1.ToolCall.status:type_name -> domestique.v1.ToolStatus
+	88,  // 146: domestique.v1.ToolCall.file_changes:type_name -> domestique.v1.FileChange
+	10,  // 147: domestique.v1.ApprovalRequest.resolution:type_name -> domestique.v1.ApprovalResolution
+	90,  // 148: domestique.v1.ApprovalRequest.questions:type_name -> domestique.v1.AgentQuestion
+	147, // 149: domestique.v1.ApprovalRequest.answers:type_name -> domestique.v1.ApprovalRequest.AnswersEntry
+	91,  // 150: domestique.v1.AgentQuestion.options:type_name -> domestique.v1.QuestionOption
+	11,  // 151: domestique.v1.AgentTask.status:type_name -> domestique.v1.AgentTaskStatus
+	94,  // 152: domestique.v1.AgentTask.steps:type_name -> domestique.v1.AgentTaskStep
+	96,  // 153: domestique.v1.RateLimit.windows:type_name -> domestique.v1.RateLimitWindow
+	99,  // 154: domestique.v1.Diff.files:type_name -> domestique.v1.FileDiff
+	12,  // 155: domestique.v1.FileDiff.status:type_name -> domestique.v1.FileDiffStatus
+	13,  // 156: domestique.v1.CreateToken.scope:type_name -> domestique.v1.TokenScope
+	108, // 157: domestique.v1.CreatedToken.info:type_name -> domestique.v1.TokenInfo
+	108, // 158: domestique.v1.TokenList.tokens:type_name -> domestique.v1.TokenInfo
+	13,  // 159: domestique.v1.TokenInfo.scope:type_name -> domestique.v1.TokenScope
+	14,  // 160: domestique.v1.SandboxProvider.kind:type_name -> domestique.v1.SandboxKind
+	111, // 161: domestique.v1.SandboxProvider.defaults:type_name -> domestique.v1.SandboxDefaults
+	15,  // 162: domestique.v1.SandboxProvider.credential_source:type_name -> domestique.v1.SandboxCredentialSource
+	112, // 163: domestique.v1.SandboxProvider.account:type_name -> domestique.v1.SandboxAccount
+	113, // 164: domestique.v1.SandboxAccount.machine_types:type_name -> domestique.v1.SandboxMachineType
+	110, // 165: domestique.v1.SandboxProviderList.providers:type_name -> domestique.v1.SandboxProvider
+	110, // 166: domestique.v1.SaveSandboxProvider.provider:type_name -> domestique.v1.SandboxProvider
+	16,  // 167: domestique.v1.Sandbox.phase:type_name -> domestique.v1.SandboxPhase
+	118, // 168: domestique.v1.SandboxList.sandboxes:type_name -> domestique.v1.Sandbox
+	148, // 169: domestique.v1.CreateSandbox.labels:type_name -> domestique.v1.CreateSandbox.LabelsEntry
+	17,  // 170: domestique.v1.ChangeSandbox.action:type_name -> domestique.v1.SandboxAction
+	125, // 171: domestique.v1.OpenSandboxAccess.desktop:type_name -> domestique.v1.DesktopAccess
+	126, // 172: domestique.v1.OpenSandboxAccess.port:type_name -> domestique.v1.PortAccess
+	18,  // 173: domestique.v1.McpServer.transport:type_name -> domestique.v1.McpTransport
+	128, // 174: domestique.v1.McpServerList.servers:type_name -> domestique.v1.McpServer
+	128, // 175: domestique.v1.SaveMcpServer.server:type_name -> domestique.v1.McpServer
+	149, // 176: domestique.v1.SaveMcpServer.set_env:type_name -> domestique.v1.SaveMcpServer.SetEnvEntry
+	150, // 177: domestique.v1.SaveMcpServer.set_headers:type_name -> domestique.v1.SaveMcpServer.SetHeadersEntry
+	19,  // 178: domestique.v1.Todo.status:type_name -> domestique.v1.TodoStatus
+	139, // 179: domestique.v1.SaveTodos.todos:type_name -> domestique.v1.Todo
+	20,  // 180: domestique.v1.Artifact.format:type_name -> domestique.v1.ArtifactFormat
+	141, // 181: domestique.v1.ArtifactContent.artifact:type_name -> domestique.v1.Artifact
+	182, // [182:182] is the sub-list for method output_type
+	182, // [182:182] is the sub-list for method input_type
+	182, // [182:182] is the sub-list for extension type_name
+	182, // [182:182] is the sub-list for extension extendee
+	0,   // [0:182] is the sub-list for field type_name
 }
 
 func init() { file_domestique_v1_domestique_proto_init() }
@@ -12403,6 +12483,7 @@ func file_domestique_v1_domestique_proto_init() {
 		(*Request_ArchiveWorkspace)(nil),
 		(*Request_DeleteWorkspace)(nil),
 		(*Request_ImportWorkspace)(nil),
+		(*Request_RestoreWorkspace)(nil),
 		(*Request_OpenSession)(nil),
 		(*Request_CloseSession)(nil),
 		(*Request_SendMessage)(nil),
@@ -12497,8 +12578,8 @@ func file_domestique_v1_domestique_proto_init() {
 		(*Event_ProcessOutput)(nil),
 		(*Event_ProcessExited)(nil),
 	}
-	file_domestique_v1_domestique_proto_msgTypes[57].OneofWrappers = []any{}
-	file_domestique_v1_domestique_proto_msgTypes[64].OneofWrappers = []any{
+	file_domestique_v1_domestique_proto_msgTypes[58].OneofWrappers = []any{}
+	file_domestique_v1_domestique_proto_msgTypes[65].OneofWrappers = []any{
 		(*TranscriptItem_User)(nil),
 		(*TranscriptItem_Assistant)(nil),
 		(*TranscriptItem_Reasoning)(nil),
@@ -12509,25 +12590,25 @@ func file_domestique_v1_domestique_proto_init() {
 		(*TranscriptItem_TurnSummary)(nil),
 		(*TranscriptItem_Trigger)(nil),
 	}
-	file_domestique_v1_domestique_proto_msgTypes[70].OneofWrappers = []any{}
-	file_domestique_v1_domestique_proto_msgTypes[89].OneofWrappers = []any{}
-	file_domestique_v1_domestique_proto_msgTypes[94].OneofWrappers = []any{}
-	file_domestique_v1_domestique_proto_msgTypes[96].OneofWrappers = []any{}
-	file_domestique_v1_domestique_proto_msgTypes[100].OneofWrappers = []any{}
+	file_domestique_v1_domestique_proto_msgTypes[71].OneofWrappers = []any{}
+	file_domestique_v1_domestique_proto_msgTypes[90].OneofWrappers = []any{}
+	file_domestique_v1_domestique_proto_msgTypes[95].OneofWrappers = []any{}
+	file_domestique_v1_domestique_proto_msgTypes[97].OneofWrappers = []any{}
 	file_domestique_v1_domestique_proto_msgTypes[101].OneofWrappers = []any{}
-	file_domestique_v1_domestique_proto_msgTypes[102].OneofWrappers = []any{
+	file_domestique_v1_domestique_proto_msgTypes[102].OneofWrappers = []any{}
+	file_domestique_v1_domestique_proto_msgTypes[103].OneofWrappers = []any{
 		(*OpenSandboxAccess_SshPublicKey)(nil),
 		(*OpenSandboxAccess_Desktop)(nil),
 		(*OpenSandboxAccess_Port)(nil),
 	}
-	file_domestique_v1_domestique_proto_msgTypes[103].OneofWrappers = []any{}
+	file_domestique_v1_domestique_proto_msgTypes[104].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_domestique_v1_domestique_proto_rawDesc), len(file_domestique_v1_domestique_proto_rawDesc)),
 			NumEnums:      21,
-			NumMessages:   129,
+			NumMessages:   130,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
