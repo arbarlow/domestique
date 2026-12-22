@@ -85,6 +85,7 @@ private struct WorkspaceHeader: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             WorkspaceMenu(model: model, workspace: workspace)
+            WorkspaceIssueChips(workspace: workspace)
             if workspace.isSandbox { MachineBadge(model: model, workspace: workspace) }
             if let server = workspace.host, server.provider == .server {
                 HStack(spacing: 4) {

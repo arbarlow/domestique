@@ -41,6 +41,7 @@ public actor ClaudeSession: AgentSession {
     public static let fallbackModels: [ModelOption] = [
         ModelOption(id: "default", displayName: "Default", description: "Claude Code's default model", efforts: allEfforts, defaultEffort: "high", isDefault: true),
         ModelOption(id: "opus", displayName: "Opus", efforts: allEfforts, defaultEffort: "high"),
+        ModelOption(id: "fable", displayName: "Fable", efforts: allEfforts, defaultEffort: "high"),
         ModelOption(id: "sonnet", displayName: "Sonnet", efforts: allEfforts, defaultEffort: "high"),
         ModelOption(id: "haiku", displayName: "Haiku"),
     ]

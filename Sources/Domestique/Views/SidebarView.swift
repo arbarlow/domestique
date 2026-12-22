@@ -20,6 +20,7 @@ struct SidebarView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
+                    if app.linear.isConnected { BoardRow() }
                     ForEach(app.repositories) { repo in
                         RepoSection(
                             repo: repo,
@@ -189,6 +190,30 @@ private struct RepoSection: View {
     }
 }
 
+/// The way to the Linear board, above the projects (only once Linear is connected).
+private struct BoardRow: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let selected = app.showingBoard && app.settingsRoute == nil
+        HoverRow(selected: selected, height: 30, action: { app.showBoard() }) {
+            HStack(spacing: 7) {
+                LinearIcon(size: 13)
+                    .frame(width: 18, height: 18)
+                Text("Issues")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Theme.textSoft)
+                Spacer(minLength: 4)
+                if let team = app.linear.selectedTeam {
+                    Text(team.key).font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.text3)
+                }
+            }
+        }
+        .help("Linear issue board (⇧⌘B)")
+        .padding(.bottom, 6)
+    }
+}
+
 struct RepoMonogram: View {
     let name: String
     var body: some View {
@@ -329,7 +354,7 @@ struct WorkspaceRow: View {
 
 /// The second line of a comfortable sidebar row: what this worktree is doing right now.
 /// Colour only where it's a status you act on (needs you, failing checks, failure).
-private struct WorkspaceStatusLine: View {
+struct WorkspaceStatusLine: View {
     @Environment(AppModel.self) private var app
     let workspace: Workspace
     let model: WorkspaceModel?
@@ -465,6 +490,7 @@ private struct SidebarFooter: View {
             .fixedSize()
             .help("Add repository")
             UpdateButton(updater: app.updater)
+            ClaudeCLIButton(updater: app.claudeCLI)
             ServerStatusDots()
             Spacer(minLength: 4)
             ForEach([ProviderKind.claude, .codex], id: \.self) { p in
@@ -569,6 +595,118 @@ private struct UpdateButton: View {
         case .failed: "Update failed. Click for details"
         default: "Build \(newest.build) is available"
         }
+    }
+}
+
+/// Bottom-left pill shown when This Mac's Claude Code is older than the newest release (new models
+/// only appear once the CLI knows them). Clicking opens the versions and the Update button.
+private struct ClaudeCLIButton: View {
+    let updater: ClaudeCLIUpdater
+    @State private var showDetails = false
+    @State private var hovering = false
+
+    var body: some View {
+        if updater.isOffered {
+            Button { showDetails.toggle() } label: {
+                HStack(spacing: 6) {
+                    icon
+                    Text(label)
+                        .font(Theme.smallMedium)
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                }
+                .padding(.leading, 6)
+                .padding(.trailing, 9)
+                .frame(height: 24)
+                .background(Capsule().fill(hovering || showDetails ? Theme.selected : Theme.hover))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering = $0 }
+            .help(help)
+            .popover(isPresented: $showDetails, arrowEdge: .top) { ClaudeCLIDetails(updater: updater) }
+            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
+        }
+    }
+
+    @ViewBuilder private var icon: some View {
+        switch updater.phase {
+        case .updating:
+            Spinner(size: 11)
+        case .failed:
+            Image(systemName: "exclamationmark.circle.fill").font(.system(size: 12)).foregroundStyle(Theme.warning)
+        case .updated:
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 12)).foregroundStyle(Theme.running)
+        case .idle:
+            ProviderIcon(provider: .claude, size: 12)
+        }
+    }
+
+    private var label: String {
+        switch updater.phase {
+        case .updating: "Updating Claude Code…"
+        case .updated(let v): v.isEmpty ? "Claude Code updated" : "Claude Code \(v)"
+        case .failed: "Claude Code update failed"
+        case .idle: "Update Claude Code"
+        }
+    }
+
+    private var help: String {
+        switch updater.phase {
+        case .updating: "Running claude update"
+        case .updated: "Claude chats restart on the new version as they go idle"
+        case .failed: "Click for details"
+        case .idle: "Claude Code \(updater.latestVersion ?? "") is available"
+        }
+    }
+}
+
+private struct ClaudeCLIDetails: View {
+    let updater: ClaudeCLIUpdater
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Claude Code update").font(Theme.uiMedium).foregroundStyle(Theme.text)
+                Text(verbatim: versions).font(Theme.small).foregroundStyle(Theme.text3)
+            }
+            Text("New models only appear once Claude Code knows about them. Updating restarts idle Claude chats on the new version straight away, and busy ones when they finish. Conversations carry on where they left off.")
+                .font(Theme.small).foregroundStyle(Theme.text2)
+                .fixedSize(horizontal: false, vertical: true)
+            if case .failed(let message) = updater.phase {
+                Text(message).font(Theme.small).foregroundStyle(Theme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+            Hairline()
+            HStack(spacing: 8) {
+                Spacer()
+                switch updater.phase {
+                case .updating:
+                    HStack(spacing: 6) {
+                        Spinner(size: 11)
+                        Text("Updating…").font(Theme.small).foregroundStyle(Theme.text2)
+                    }
+                    .frame(height: 28)
+                case .updated:
+                    Text("Updated").font(Theme.small).foregroundStyle(Theme.text2).frame(height: 28)
+                case .failed:
+                    Button("Dismiss") { updater.dismissError() }.buttonStyle(.softCompact)
+                    Button("Try Again") { updater.update() }.buttonStyle(.soft)
+                case .idle:
+                    Button("Update") { updater.update() }.buttonStyle(.softProminent)
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: 320)
+    }
+
+    private var versions: String {
+        let installed = updater.installedVersion ?? "unknown"
+        if case .updated(let v) = updater.phase { return "Now on \(v.isEmpty ? installed : v)" }
+        guard let latest = updater.latestVersion else { return "You have \(installed)" }
+        return "\(latest) · you have \(installed)"
     }
 }
 
@@ -827,6 +965,7 @@ struct WorkspaceContextMenu: View {
     var body: some View {
         let model = app.model(for: workspace.id)
         Button("New chat tab") { model.newTab() }
+        Button("Rename…") { app.renamingWorkspaceID = workspace.id }
         if workspace.serverID != nil {
             // Code lives on the server: nothing to open on this Mac.
         } else if workspace.isSandbox {

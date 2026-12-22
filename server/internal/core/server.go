@@ -1104,6 +1104,52 @@ func (c *Server) Models(ctx context.Context, p domestiquev1.Provider) ([]*domest
 
 func (c *Server) executable(p domestiquev1.Provider) string { return c.opts.Executables[p] }
 
+// AgentCLIs reports each provider's installed CLI version and newest release.
+func (c *Server) AgentCLIs(ctx context.Context, refresh bool) []*domestiquev1.AgentCli {
+	var out []*domestiquev1.AgentCli
+	for _, p := range c.agents.Providers() {
+		if m := c.agents.CLI(p); m != nil {
+			out = append(out, m.Status(ctx, c.executable(p), refresh))
+		}
+	}
+	return out
+}
+
+// cliUpdate serialises CLI updates: two clients asking at once run the updater once each, in turn.
+var cliUpdate sync.Mutex
+
+// UpdateAgentCLI runs p's updater, then restarts that provider's agents on the new version (idle
+// ones now, busy ones when they go idle). Their transcripts stay; the next message resumes.
+func (c *Server) UpdateAgentCLI(ctx context.Context, p domestiquev1.Provider) error {
+	m := c.agents.CLI(p)
+	if m == nil {
+		return fmt.Errorf("%s can't be updated on this server", p)
+	}
+	cliUpdate.Lock()
+	defer cliUpdate.Unlock()
+	if err := m.Update(ctx, c.executable(p)); err != nil {
+		return err
+	}
+	c.mu.Lock()
+	var sessions []*Session
+	for _, r := range c.sessions {
+		sessions = append(sessions, r)
+	}
+	c.mu.Unlock()
+	restarted := 0
+	for _, r := range sessions {
+		r.mu.Lock()
+		match := r.meta.Provider == p && r.session != nil
+		r.mu.Unlock()
+		if match {
+			r.RestartAgent()
+			restarted++
+		}
+	}
+	c.log.Info("agent cli updated", "provider", p, "restarting", restarted)
+	return nil
+}
+
 // ---- code
 
 func (c *Server) Diff(ctx context.Context, wsID, path string) (*domestiquev1.Diff, error) {

@@ -129,15 +129,38 @@ type Factory func(cfg Config) (Session, error)
 // ModelLister returns models offered before a session has started.
 type ModelLister func(ctx context.Context) ([]*domestiquev1.ModelOption, error)
 
+// CLI reports and updates a provider's installed command-line tool. executable is the configured
+// path or name ("" = the default on PATH), as in Config.Executable.
+type CLI interface {
+	// Status reads the installed version and the newest release. refresh skips any cached release check.
+	Status(ctx context.Context, executable string, refresh bool) *domestiquev1.AgentCli
+	// Update runs the CLI's own updater and returns once it has finished.
+	Update(ctx context.Context, executable string) error
+}
+
+// Busy is implemented by sessions that can still be working between turns (background subagents,
+// shells). A session that is busy isn't restarted under the agent.
+type Busy interface{ Busy() bool }
+
 // Registry maps providers to factories.
 type Registry struct {
 	factories map[domestiquev1.Provider]Factory
 	models    map[domestiquev1.Provider]ModelLister
+	clis      map[domestiquev1.Provider]CLI
 }
 
 func NewRegistry() *Registry {
-	return &Registry{factories: map[domestiquev1.Provider]Factory{}, models: map[domestiquev1.Provider]ModelLister{}}
+	return &Registry{
+		factories: map[domestiquev1.Provider]Factory{}, models: map[domestiquev1.Provider]ModelLister{},
+		clis: map[domestiquev1.Provider]CLI{},
+	}
 }
+
+// RegisterCLI lets the server check and update p's command-line tool.
+func (r *Registry) RegisterCLI(p domestiquev1.Provider, c CLI) { r.clis[p] = c }
+
+// CLI returns p's CLI manager, or nil when the provider has none.
+func (r *Registry) CLI(p domestiquev1.Provider) CLI { return r.clis[p] }
 
 func (r *Registry) Register(p domestiquev1.Provider, f Factory, models ModelLister) {
 	r.factories[p] = f

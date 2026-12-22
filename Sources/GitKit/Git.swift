@@ -141,6 +141,16 @@ public enum Git {
         try await git(["worktree", "prune"], cwd: repoPath, check: false)
     }
 
+    /// Renames the branch checked out at `path` and drops its upstream (it still names the old remote
+    /// branch), so the next push creates the new name.
+    public static func renameBranch(path: String, from: String, to: String, host: any ExecutionHost = LocalHost.shared) async throws {
+        if try await git(["show-ref", "--verify", "--quiet", "refs/heads/\(to)"], cwd: path, check: false, host: host).succeeded {
+            throw GitError("A branch named \(to) already exists.")
+        }
+        try await git(["branch", "-m", from, to], cwd: path, host: host)
+        try await git(["branch", "--unset-upstream", to], cwd: path, check: false, host: host)
+    }
+
     public static func deleteBranch(repoPath: String, branch: String) async throws {
         try await git(["branch", "-D", branch], cwd: repoPath)
     }

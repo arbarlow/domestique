@@ -28,11 +28,13 @@ const Entrypoint = "sdk-go"
 
 var allEfforts = []string{"low", "medium", "high", "xhigh", "max"}
 
-// FallbackModels are offered before the CLI has reported its own list.
+// FallbackModels are offered before the CLI has reported its own list. They use the CLI's
+// version-less aliases so they never name a superseded model.
 func FallbackModels() []*domestiquev1.ModelOption {
 	return []*domestiquev1.ModelOption{
 		{Id: "default", DisplayName: "Default", Description: "Claude Code's default model", Efforts: slices.Clone(allEfforts), DefaultEffort: "high", IsDefault: true},
 		{Id: "opus", DisplayName: "Opus", Efforts: slices.Clone(allEfforts), DefaultEffort: "high"},
+		{Id: "fable", DisplayName: "Fable", Efforts: slices.Clone(allEfforts), DefaultEffort: "high"},
 		{Id: "sonnet", DisplayName: "Sonnet", Efforts: slices.Clone(allEfforts), DefaultEffort: "high"},
 		{Id: "haiku", DisplayName: "Haiku"},
 	}
@@ -41,6 +43,7 @@ func FallbackModels() []*domestiquev1.ModelOption {
 // Register adds the Claude factory and model lister to r.
 func Register(r *agent.Registry) {
 	r.Register(domestiquev1.Provider_PROVIDER_CLAUDE, New, ModelLister)
+	r.RegisterCLI(domestiquev1.Provider_PROVIDER_CLAUDE, cli{})
 }
 
 // proc is the subset of *lineproc.Process the session uses (faked in tests).
@@ -416,6 +419,21 @@ func (s *Session) Send(ctx context.Context, text string, attachments []agent.Att
 	}
 	// While a turn runs, Claude Code queues the message and picks it up at the next step.
 	return s.proc.WriteJSON(msg)
+}
+
+// Busy: a turn is running or a subagent/background task is still working.
+func (s *Session) Busy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.turnRunning || len(s.pendingPermissions) > 0 {
+		return true
+	}
+	for _, t := range s.tasks {
+		if t.status == domestiquev1.AgentTaskStatus_AGENT_TASK_STATUS_RUNNING {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Session) Interrupt(ctx context.Context) {

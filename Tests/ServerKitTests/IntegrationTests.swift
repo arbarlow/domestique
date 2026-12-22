@@ -208,6 +208,15 @@ struct IntegrationTests {
         let updated = try await c.updateSession(update)
         #expect(updated.title == "Renamed")
 
+        // Renaming the workspace moves its worktree to the new branch; the folder stays put.
+        let renamed = try await c.renameWorkspace(id: ws.id, title: "  Fix   login ", branch: "fix-login")
+        #expect(renamed.title == "Fix login" && renamed.branch == "fix-login" && renamed.path == ws.path)
+        let head = try ServerBuild.run("/usr/bin/git", ["rev-parse", "--abbrev-ref", "HEAD"], cwd: URL(filePath: ws.path))
+        #expect(head.output.trimmingCharacters(in: .whitespacesAndNewlines) == "fix-login")
+        let titleOnly = try await c.renameWorkspace(id: ws.id, title: "Fix the login", branch: nil)
+        #expect(titleOnly.title == "Fix the login" && titleOnly.branch == "fix-login")
+        await #expect(throws: ServerError.self) { _ = try await c.renameWorkspace(id: ws.id, title: nil, branch: "bad..name") }
+
         try await c.closeSession(id: session.id)
         _ = try await events.first { if case .sessionRemoved(let id) = $0.payload { id == session.id } else { false } }
 

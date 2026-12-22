@@ -43,6 +43,8 @@ Commands:
   files WORKSPACE
   cat WORKSPACE PATH
   models claude|codex
+  clis [--refresh]                    installed agent CLI versions and newest releases
+  update-cli claude                   run the CLI's updater; its agents restart on the new version
   sandbox-providers [--check]            list sandbox providers (--check reads each account)
   add-sandbox-provider NAME [--id UUID] [--machine-type T] [--auto-stop MIN] [--environment E] [--from SNAPSHOT]
                                          save a boat.dev provider; the API key is read from stdin
@@ -277,6 +279,25 @@ func ctl(args []string) error {
 			}
 			fmt.Printf("%s\t%s%s\t%s\n", m.Id, m.DisplayName, def, strings.Join(m.Efforts, ","))
 		}
+	case "clis":
+		clis, err := c.AgentCLIs(ctx, len(cargs) > 0 && strings.TrimLeft(cargs[0], "-") == "refresh")
+		if err != nil {
+			return err
+		}
+		printCLIs(clis)
+	case "update-cli":
+		if len(cargs) != 1 {
+			return errors.New("usage: update-cli claude")
+		}
+		p, _, err := parseProviderMode(cargs[0], "bypass")
+		if err != nil {
+			return err
+		}
+		clis, err := c.UpdateAgentCLI(ctx, p)
+		if err != nil {
+			return err
+		}
+		printCLIs(clis)
 	case "sandbox-providers":
 		check := len(cargs) > 0 && (cargs[0] == "--check" || cargs[0] == "-check")
 		ps, err := c.SandboxProviders(ctx, check)
@@ -582,4 +603,25 @@ func findWorkspace(ctx context.Context, c *client.Client, ref string) (*domestiq
 		}
 	}
 	return nil, fmt.Errorf("no workspace %q", ref)
+}
+
+func printCLIs(clis []*domestiquev1.AgentCli) {
+	for _, c := range clis {
+		name := strings.ToLower(strings.TrimPrefix(c.Provider.String(), "PROVIDER_"))
+		line := fmt.Sprintf("%s\tinstalled %s\tlatest %s", name, or(c.InstalledVersion, "?"), or(c.LatestVersion, "?"))
+		if c.UpdateAvailable {
+			line += "\tupdate available"
+		}
+		if c.Error != "" {
+			line += "\t" + c.Error
+		}
+		fmt.Println(line)
+	}
+}
+
+func or(s, fallback string) string {
+	if s == "" {
+		return fallback
+	}
+	return s
 }

@@ -105,6 +105,9 @@ message Request {
     GetServerInfo get_server_info = 10;
     Subscribe subscribe = 11;
     Unsubscribe unsubscribe = 12;
+    // The agent CLIs installed on this server, and updating them (see AgentCli).
+    GetAgentClis get_agent_clis = 13;
+    UpdateAgentCli update_agent_cli = 14;
 
     ListRepositories list_repositories = 20;
     AddRepository add_repository = 21;
@@ -116,6 +119,7 @@ message Request {
     DeleteWorkspace delete_workspace = 33;
     ImportWorkspace import_workspace = 34;
     RestoreWorkspace restore_workspace = 35;
+    RenameWorkspace rename_workspace = 36;
 
     OpenSession open_session = 40;
     CloseSession close_session = 41;
@@ -177,6 +181,7 @@ message Response {
     Empty empty = 3;
     ServerInfo server_info = 10;
     SubscribeResult subscribe = 11;
+    AgentCliList agent_clis = 13;
     RepositoryList repositories = 20;
     Repository repository = 21;
     WorkspaceList workspaces = 30;
@@ -242,6 +247,34 @@ message ServerInfo {
   repeated SandboxProvider sandbox_providers = 7;
   // Connections on the trusted local listener, the asking client included. 0 from older servers.
   uint32 local_clients = 8;
+}
+
+// The agent CLIs on this server: what's installed, what's released, and updating it.
+message GetAgentClis {
+  // Ask the release channel again instead of answering from the last check (kept about an hour).
+  bool refresh = 1;
+}
+
+// Runs the CLI's own updater (`claude update`). Answers with the CLIs once it's done. Agents of that
+// provider then restart on the new version: idle ones right away, busy ones when they next go idle.
+message UpdateAgentCli {
+  Provider provider = 1;
+}
+
+message AgentCli {
+  Provider provider = 1;
+  // "2.1.341". Empty when the CLI isn't installed or didn't say.
+  string installed_version = 2;
+  // Newest release on the channel the CLI updates from. Empty when unknown (offline, unsupported).
+  string latest_version = 3;
+  // installed_version is older than latest_version.
+  bool update_available = 4;
+  // Why a version couldn't be read, if one couldn't.
+  string error = 5;
+}
+
+message AgentCliList {
+  repeated AgentCli clis = 1;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -543,6 +576,18 @@ message RestoreWorkspace {
   string workspace_id = 1;
   // Don't run domestique.toml's [setup] script (the client runs it itself).
   bool skip_setup = 2;
+}
+
+// Renames a workspace: its title, its branch, or both. Returns the Workspace. The worktree folder
+// (`name`) keeps its name.
+message RenameWorkspace {
+  string workspace_id = 1;
+  // The new title. Unset leaves it; empty clears it (the workspace is named by its chats again).
+  optional string title = 2;
+  // The new local branch name (`git branch -m`). Unset or unchanged leaves it. Refused while the
+  // workspace has a pull request (it is tied to the old name) or is archived. The branch's upstream
+  // is unset, so the next push creates the new name on the remote.
+  optional string branch = 3;
 }
 
 // Forgets an archived workspace: its sessions, transcripts and saved changes are deleted.

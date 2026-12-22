@@ -1300,6 +1300,23 @@ public nonisolated struct Proto_Request: Sendable {
     set {command = .unsubscribe(newValue)}
   }
 
+  /// The agent CLIs installed on this server, and updating them (see AgentCli).
+  public var getAgentClis: Proto_GetAgentClis {
+    get {
+      if case .getAgentClis(let v)? = command {return v}
+      return Proto_GetAgentClis()
+    }
+    set {command = .getAgentClis(newValue)}
+  }
+
+  public var updateAgentCli: Proto_UpdateAgentCli {
+    get {
+      if case .updateAgentCli(let v)? = command {return v}
+      return Proto_UpdateAgentCli()
+    }
+    set {command = .updateAgentCli(newValue)}
+  }
+
   public var listRepositories: Proto_ListRepositories {
     get {
       if case .listRepositories(let v)? = command {return v}
@@ -1370,6 +1387,14 @@ public nonisolated struct Proto_Request: Sendable {
       return Proto_RestoreWorkspace()
     }
     set {command = .restoreWorkspace(newValue)}
+  }
+
+  public var renameWorkspace: Proto_RenameWorkspace {
+    get {
+      if case .renameWorkspace(let v)? = command {return v}
+      return Proto_RenameWorkspace()
+    }
+    set {command = .renameWorkspace(newValue)}
   }
 
   public var openSession: Proto_OpenSession {
@@ -1670,6 +1695,9 @@ public nonisolated struct Proto_Request: Sendable {
     case getServerInfo(Proto_GetServerInfo)
     case subscribe(Proto_Subscribe)
     case unsubscribe(Proto_Unsubscribe)
+    /// The agent CLIs installed on this server, and updating them (see AgentCli).
+    case getAgentClis(Proto_GetAgentClis)
+    case updateAgentCli(Proto_UpdateAgentCli)
     case listRepositories(Proto_ListRepositories)
     case addRepository(Proto_AddRepository)
     case removeRepository(Proto_RemoveRepository)
@@ -1679,6 +1707,7 @@ public nonisolated struct Proto_Request: Sendable {
     case deleteWorkspace(Proto_DeleteWorkspace)
     case importWorkspace(Proto_ImportWorkspace)
     case restoreWorkspace(Proto_RestoreWorkspace)
+    case renameWorkspace(Proto_RenameWorkspace)
     case openSession(Proto_OpenSession)
     case closeSession(Proto_CloseSession)
     case sendMessage(Proto_SendMessage)
@@ -1764,6 +1793,14 @@ public nonisolated struct Proto_Response: Sendable {
       return Proto_SubscribeResult()
     }
     set {result = .subscribe(newValue)}
+  }
+
+  public var agentClis: Proto_AgentCliList {
+    get {
+      if case .agentClis(let v)? = result {return v}
+      return Proto_AgentCliList()
+    }
+    set {result = .agentClis(newValue)}
   }
 
   public var repositories: Proto_RepositoryList {
@@ -1949,6 +1986,7 @@ public nonisolated struct Proto_Response: Sendable {
     case empty(Proto_Empty)
     case serverInfo(Proto_ServerInfo)
     case subscribe(Proto_SubscribeResult)
+    case agentClis(Proto_AgentCliList)
     case repositories(Proto_RepositoryList)
     case repository(Proto_Repository)
     case workspaces(Proto_WorkspaceList)
@@ -2036,6 +2074,70 @@ public nonisolated struct Proto_ServerInfo: Sendable {
 
   /// Connections on the trusted local listener, the asking client included. 0 from older servers.
   public var localClients: UInt32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// The agent CLIs on this server: what's installed, what's released, and updating it.
+public nonisolated struct Proto_GetAgentClis: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Ask the release channel again instead of answering from the last check (kept about an hour).
+  public var refresh: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Runs the CLI's own updater (`claude update`). Answers with the CLIs once it's done. Agents of that
+/// provider then restart on the new version: idle ones right away, busy ones when they next go idle.
+public nonisolated struct Proto_UpdateAgentCli: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var provider: Proto_Provider = .unspecified
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Proto_AgentCli: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var provider: Proto_Provider = .unspecified
+
+  /// "2.1.341". Empty when the CLI isn't installed or didn't say.
+  public var installedVersion: String = String()
+
+  /// Newest release on the channel the CLI updates from. Empty when unknown (offline, unsupported).
+  public var latestVersion: String = String()
+
+  /// installed_version is older than latest_version.
+  public var updateAvailable: Bool = false
+
+  /// Why a version couldn't be read, if one couldn't.
+  public var error: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Proto_AgentCliList: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var clis: [Proto_AgentCli] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2924,6 +3026,45 @@ public nonisolated struct Proto_RestoreWorkspace: Sendable {
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+}
+
+/// Renames a workspace: its title, its branch, or both. Returns the Workspace. The worktree folder
+/// (`name`) keeps its name.
+public nonisolated struct Proto_RenameWorkspace: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var workspaceID: String = String()
+
+  /// The new title. Unset leaves it; empty clears it (the workspace is named by its chats again).
+  public var title: String {
+    get {_title ?? String()}
+    set {_title = newValue}
+  }
+  /// Returns true if `title` has been explicitly set.
+  public var hasTitle: Bool {self._title != nil}
+  /// Clears the value of `title`. Subsequent reads from it will return its default value.
+  public mutating func clearTitle() {self._title = nil}
+
+  /// The new local branch name (`git branch -m`). Unset or unchanged leaves it. Refused while the
+  /// workspace has a pull request (it is tied to the old name) or is archived. The branch's upstream
+  /// is unset, so the next push creates the new name on the remote.
+  public var branch: String {
+    get {_branch ?? String()}
+    set {_branch = newValue}
+  }
+  /// Returns true if `branch` has been explicitly set.
+  public var hasBranch: Bool {self._branch != nil}
+  /// Clears the value of `branch`. Subsequent reads from it will return its default value.
+  public mutating func clearBranch() {self._branch = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _title: String? = nil
+  fileprivate var _branch: String? = nil
 }
 
 /// Forgets an archived workspace: its sessions, transcripts and saved changes are deleted.
@@ -5352,7 +5493,7 @@ nonisolated extension Proto_Gap: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}idempotency_key\0\u{4}\u{8}get_server_info\0\u{1}subscribe\0\u{1}unsubscribe\0\u{4}\u{8}list_repositories\0\u{3}add_repository\0\u{3}remove_repository\0\u{4}\u{8}list_workspaces\0\u{3}create_workspace\0\u{3}archive_workspace\0\u{3}delete_workspace\0\u{3}import_workspace\0\u{3}restore_workspace\0\u{4}\u{5}open_session\0\u{3}close_session\0\u{3}send_message\0\u{1}interrupt\0\u{3}respond_approval\0\u{3}answer_question\0\u{3}update_session\0\u{3}list_models\0\u{3}get_transcript\0\u{3}reopen_session\0\u{3}process_input\0\u{3}resize_process\0\u{3}signal_process\0\u{4}\u{8}get_diff\0\u{3}list_files\0\u{3}read_file\0\u{4}\u{12}list_sandbox_providers\0\u{3}save_sandbox_provider\0\u{3}remove_sandbox_provider\0\u{3}list_sandboxes\0\u{3}get_sandbox\0\u{3}create_sandbox\0\u{3}change_sandbox\0\u{3}open_sandbox_access\0\u{4}\u{3}create_token\0\u{3}list_tokens\0\u{3}revoke_token\0\u{4}\u{8}list_mcp_servers\0\u{3}save_mcp_server\0\u{3}remove_mcp_server\0\u{3}resolve_mcp_config\0\u{4}\u{7}call_agent_tool\0\u{3}complete_client_action\0\u{3}save_todos\0\u{3}get_artifact\0\u{3}remove_artifact\0\u{c}F\u{1}\u{a}\u{c}Y\u{1}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}idempotency_key\0\u{4}\u{8}get_server_info\0\u{1}subscribe\0\u{1}unsubscribe\0\u{3}get_agent_clis\0\u{3}update_agent_cli\0\u{4}\u{6}list_repositories\0\u{3}add_repository\0\u{3}remove_repository\0\u{4}\u{8}list_workspaces\0\u{3}create_workspace\0\u{3}archive_workspace\0\u{3}delete_workspace\0\u{3}import_workspace\0\u{3}restore_workspace\0\u{3}rename_workspace\0\u{4}\u{4}open_session\0\u{3}close_session\0\u{3}send_message\0\u{1}interrupt\0\u{3}respond_approval\0\u{3}answer_question\0\u{3}update_session\0\u{3}list_models\0\u{3}get_transcript\0\u{3}reopen_session\0\u{3}process_input\0\u{3}resize_process\0\u{3}signal_process\0\u{4}\u{8}get_diff\0\u{3}list_files\0\u{3}read_file\0\u{4}\u{12}list_sandbox_providers\0\u{3}save_sandbox_provider\0\u{3}remove_sandbox_provider\0\u{3}list_sandboxes\0\u{3}get_sandbox\0\u{3}create_sandbox\0\u{3}change_sandbox\0\u{3}open_sandbox_access\0\u{4}\u{3}create_token\0\u{3}list_tokens\0\u{3}revoke_token\0\u{4}\u{8}list_mcp_servers\0\u{3}save_mcp_server\0\u{3}remove_mcp_server\0\u{3}resolve_mcp_config\0\u{4}\u{7}call_agent_tool\0\u{3}complete_client_action\0\u{3}save_todos\0\u{3}get_artifact\0\u{3}remove_artifact\0\u{c}F\u{1}\u{a}\u{c}Y\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5399,6 +5540,32 @@ nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.command = .unsubscribe(v)
+        }
+      }()
+      case 13: try {
+        var v: Proto_GetAgentClis?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .getAgentClis(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .getAgentClis(v)
+        }
+      }()
+      case 14: try {
+        var v: Proto_UpdateAgentCli?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .updateAgentCli(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .updateAgentCli(v)
         }
       }()
       case 20: try {
@@ -5516,6 +5683,19 @@ nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.command = .restoreWorkspace(v)
+        }
+      }()
+      case 36: try {
+        var v: Proto_RenameWorkspace?
+        var hadOneofValue = false
+        if let current = self.command {
+          hadOneofValue = true
+          if case .renameWorkspace(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.command = .renameWorkspace(v)
         }
       }()
       case 40: try {
@@ -6015,6 +6195,14 @@ nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._Messa
       guard case .unsubscribe(let v)? = self.command else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
     }()
+    case .getAgentClis?: try {
+      guard case .getAgentClis(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .updateAgentCli?: try {
+      guard case .updateAgentCli(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
     case .listRepositories?: try {
       guard case .listRepositories(let v)? = self.command else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
@@ -6050,6 +6238,10 @@ nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .restoreWorkspace?: try {
       guard case .restoreWorkspace(let v)? = self.command else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
+    }()
+    case .renameWorkspace?: try {
+      guard case .renameWorkspace(let v)? = self.command else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
     }()
     case .openSession?: try {
       guard case .openSession(let v)? = self.command else { preconditionFailure() }
@@ -6211,7 +6403,7 @@ nonisolated extension Proto_Request: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 nonisolated extension Proto_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}empty\0\u{4}\u{7}server_info\0\u{1}subscribe\0\u{2}\u{9}repositories\0\u{1}repository\0\u{2}\u{9}workspaces\0\u{1}workspace\0\u{2}\u{9}session\0\u{2}\u{7}models\0\u{1}transcript\0\u{2}\u{c}diff\0\u{1}files\0\u{1}file\0\u{4}\u{12}sandbox_providers\0\u{3}sandbox_provider\0\u{2}\u{2}sandboxes\0\u{1}sandbox\0\u{4}\u{3}sandbox_access\0\u{4}\u{3}created_token\0\u{1}tokens\0\u{4}\u{9}mcp_servers\0\u{3}mcp_server\0\u{4}\u{2}mcp_config\0\u{4}\u{7}agent_tool_result\0\u{2}\u{3}artifact\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}empty\0\u{4}\u{7}server_info\0\u{1}subscribe\0\u{4}\u{2}agent_clis\0\u{2}\u{7}repositories\0\u{1}repository\0\u{2}\u{9}workspaces\0\u{1}workspace\0\u{2}\u{9}session\0\u{2}\u{7}models\0\u{1}transcript\0\u{2}\u{c}diff\0\u{1}files\0\u{1}file\0\u{4}\u{12}sandbox_providers\0\u{3}sandbox_provider\0\u{2}\u{2}sandboxes\0\u{1}sandbox\0\u{4}\u{3}sandbox_access\0\u{4}\u{3}created_token\0\u{1}tokens\0\u{4}\u{9}mcp_servers\0\u{3}mcp_server\0\u{4}\u{2}mcp_config\0\u{4}\u{7}agent_tool_result\0\u{2}\u{3}artifact\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6270,6 +6462,19 @@ nonisolated extension Proto_Response: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.result = .subscribe(v)
+        }
+      }()
+      case 13: try {
+        var v: Proto_AgentCliList?
+        var hadOneofValue = false
+        if let current = self.result {
+          hadOneofValue = true
+          if case .agentClis(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.result = .agentClis(v)
         }
       }()
       case 20: try {
@@ -6588,6 +6793,10 @@ nonisolated extension Proto_Response: SwiftProtobuf.Message, SwiftProtobuf._Mess
       guard case .subscribe(let v)? = self.result else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
     }()
+    case .agentClis?: try {
+      guard case .agentClis(let v)? = self.result else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
     case .repositories?: try {
       guard case .repositories(let v)? = self.result else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
@@ -6822,6 +7031,146 @@ nonisolated extension Proto_ServerInfo: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.providers != rhs.providers {return false}
     if lhs.sandboxProviders != rhs.sandboxProviders {return false}
     if lhs.localClients != rhs.localClients {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_GetAgentClis: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetAgentClis"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}refresh\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.refresh) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.refresh != false {
+      try visitor.visitSingularBoolField(value: self.refresh, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_GetAgentClis, rhs: Proto_GetAgentClis) -> Bool {
+    if lhs.refresh != rhs.refresh {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_UpdateAgentCli: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".UpdateAgentCli"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}provider\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.provider) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.provider != .unspecified {
+      try visitor.visitSingularEnumField(value: self.provider, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_UpdateAgentCli, rhs: Proto_UpdateAgentCli) -> Bool {
+    if lhs.provider != rhs.provider {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_AgentCli: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AgentCli"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}provider\0\u{3}installed_version\0\u{3}latest_version\0\u{3}update_available\0\u{1}error\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.provider) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.installedVersion) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.latestVersion) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.updateAvailable) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.error) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.provider != .unspecified {
+      try visitor.visitSingularEnumField(value: self.provider, fieldNumber: 1)
+    }
+    if !self.installedVersion.isEmpty {
+      try visitor.visitSingularStringField(value: self.installedVersion, fieldNumber: 2)
+    }
+    if !self.latestVersion.isEmpty {
+      try visitor.visitSingularStringField(value: self.latestVersion, fieldNumber: 3)
+    }
+    if self.updateAvailable != false {
+      try visitor.visitSingularBoolField(value: self.updateAvailable, fieldNumber: 4)
+    }
+    if !self.error.isEmpty {
+      try visitor.visitSingularStringField(value: self.error, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_AgentCli, rhs: Proto_AgentCli) -> Bool {
+    if lhs.provider != rhs.provider {return false}
+    if lhs.installedVersion != rhs.installedVersion {return false}
+    if lhs.latestVersion != rhs.latestVersion {return false}
+    if lhs.updateAvailable != rhs.updateAvailable {return false}
+    if lhs.error != rhs.error {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_AgentCliList: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AgentCliList"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}clis\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.clis) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.clis.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.clis, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_AgentCliList, rhs: Proto_AgentCliList) -> Bool {
+    if lhs.clis != rhs.clis {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8570,6 +8919,50 @@ nonisolated extension Proto_RestoreWorkspace: SwiftProtobuf.Message, SwiftProtob
   public static func ==(lhs: Proto_RestoreWorkspace, rhs: Proto_RestoreWorkspace) -> Bool {
     if lhs.workspaceID != rhs.workspaceID {return false}
     if lhs.skipSetup != rhs.skipSetup {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Proto_RenameWorkspace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RenameWorkspace"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}workspace_id\0\u{1}title\0\u{1}branch\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.workspaceID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self._title) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self._branch) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.workspaceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.workspaceID, fieldNumber: 1)
+    }
+    try { if let v = self._title {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 2)
+    } }()
+    try { if let v = self._branch {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 3)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Proto_RenameWorkspace, rhs: Proto_RenameWorkspace) -> Bool {
+    if lhs.workspaceID != rhs.workspaceID {return false}
+    if lhs._title != rhs._title {return false}
+    if lhs._branch != rhs._branch {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

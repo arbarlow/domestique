@@ -10,7 +10,7 @@ import (
 // Scopes are ordered: each one includes everything below it.
 //
 //	READ     watch: subscriptions, lists, transcripts, diffs, files
-//	TRIGGER  + create, import, archive and restore workspaces, open sessions, prompt, approve, add repositories
+//	TRIGGER  + create, import, archive, restore and rename workspaces, open sessions, prompt, approve, add repositories
 //	OPERATE  + remove repositories, delete workspaces, run processes (Subscribe{process} and its
 //	         input, resize and signal requests)
 //	ADMIN    + tokens, sandbox providers, saving MCP servers
@@ -43,7 +43,7 @@ func required(req *domestiquev1.Request) domestiquev1.TokenScope {
 		}
 		return domestiquev1.TokenScope_TOKEN_SCOPE_READ
 	case *domestiquev1.Request_AddRepository, *domestiquev1.Request_CreateWorkspace, *domestiquev1.Request_ArchiveWorkspace,
-		*domestiquev1.Request_ImportWorkspace, *domestiquev1.Request_RestoreWorkspace,
+		*domestiquev1.Request_ImportWorkspace, *domestiquev1.Request_RestoreWorkspace, *domestiquev1.Request_RenameWorkspace,
 		*domestiquev1.Request_OpenSession, *domestiquev1.Request_CloseSession, *domestiquev1.Request_ReopenSession, *domestiquev1.Request_SendMessage,
 		*domestiquev1.Request_Interrupt, *domestiquev1.Request_RespondApproval, *domestiquev1.Request_AnswerQuestion,
 		*domestiquev1.Request_UpdateSession,
@@ -144,6 +144,12 @@ func (c *conn) execute(ctx context.Context, req *domestiquev1.Request) *domestiq
 			return fromError(err)
 		}
 		return &domestiquev1.Response{Result: &domestiquev1.Response_Workspace{Workspace: ws}}
+	case *domestiquev1.Request_RenameWorkspace:
+		ws, err := server.RenameWorkspace(ctx, cmd.RenameWorkspace)
+		if err != nil {
+			return fromError(err)
+		}
+		return &domestiquev1.Response{Result: &domestiquev1.Response_Workspace{Workspace: ws}}
 	case *domestiquev1.Request_DeleteWorkspace:
 		if err := server.DeleteWorkspace(ctx, cmd.DeleteWorkspace.WorkspaceId, cmd.DeleteWorkspace.DeleteBranch); err != nil {
 			return fromError(err)
@@ -220,6 +226,15 @@ func (c *conn) execute(ctx context.Context, req *domestiquev1.Request) *domestiq
 		}
 		r.Update(ctx, cmd.UpdateSession)
 		return &domestiquev1.Response{Result: &domestiquev1.Response_Session{Session: r.Meta()}}
+	case *domestiquev1.Request_GetAgentClis:
+		clis := server.AgentCLIs(ctx, cmd.GetAgentClis.Refresh)
+		return &domestiquev1.Response{Result: &domestiquev1.Response_AgentClis{AgentClis: &domestiquev1.AgentCliList{Clis: clis}}}
+	case *domestiquev1.Request_UpdateAgentCli:
+		if err := server.UpdateAgentCLI(ctx, cmd.UpdateAgentCli.Provider); err != nil {
+			return errResponse(domestiquev1.ErrorCode_ERROR_CODE_FAILED_PRECONDITION, "%v", err)
+		}
+		clis := server.AgentCLIs(ctx, false)
+		return &domestiquev1.Response{Result: &domestiquev1.Response_AgentClis{AgentClis: &domestiquev1.AgentCliList{Clis: clis}}}
 	case *domestiquev1.Request_ListModels:
 		ms, err := server.Models(ctx, cmd.ListModels.Provider)
 		if err != nil {

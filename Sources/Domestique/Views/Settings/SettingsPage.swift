@@ -32,6 +32,7 @@ struct SettingsPage: View {
                         case .general: GeneralSettings()
                         case .agents: AgentSettings()
                         case .servers: ServerSettings()
+                        case .linear: LinearSettingsView()
                         case .repo(let id):
                             if let repo = app.repo(id) {
                                 RepoSettings(repo: repo)
@@ -61,6 +62,12 @@ private struct SettingsNav: View {
                 navRow(.general, "General", "gearshape.fill", .gray)
                 navRow(.agents, "Agents", "sparkles", .purple)
                 navRow(.servers, "Servers", "server.rack", .blue)
+                HoverRow(selected: route == .linear, height: 30, action: { app.settingsRoute = .linear }) {
+                    HStack(spacing: 8) {
+                        LinearTile()
+                        Text("Linear").font(Theme.ui).foregroundStyle(Theme.text)
+                    }
+                }
                 Text("Repositories")
                     .font(Theme.small)
                     .foregroundStyle(Theme.text3)

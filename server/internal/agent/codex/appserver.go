@@ -63,6 +63,7 @@ type AppServer struct {
 	pending      map[int64]chan rpcResult
 	handlers     map[string]threadHandler
 	cachedModels []*domestiquev1.ModelOption
+	modelsAt     time.Time
 	usage        ts.UsageTracker
 	lastRate     *domestiquev1.RateLimit
 }
@@ -283,12 +284,17 @@ func (s *AppServer) rawRequest(ctx context.Context, method string, params any) (
 	}
 }
 
-// ListModels returns the visible models (cached after the first successful call).
+// modelCacheTTL bounds how long a model/list answer is reused, so newly released models appear
+// without restarting the app-server.
+const modelCacheTTL = 10 * time.Minute
+
+// ListModels returns the visible models (cached for modelCacheTTL after a successful call).
 func (s *AppServer) ListModels(ctx context.Context) ([]*domestiquev1.ModelOption, error) {
 	s.mu.Lock()
 	cached := s.cachedModels
+	fresh := time.Since(s.modelsAt) < modelCacheTTL
 	s.mu.Unlock()
-	if cached != nil {
+	if cached != nil && fresh {
 		return cloneModels(cached), nil
 	}
 	result, err := s.request(ctx, "model/list", map[string]any{})
@@ -298,6 +304,7 @@ func (s *AppServer) ListModels(ctx context.Context) ([]*domestiquev1.ModelOption
 	models := ParseModels(result)
 	s.mu.Lock()
 	s.cachedModels = models
+	s.modelsAt = time.Now()
 	s.mu.Unlock()
 	return cloneModels(models), nil
 }

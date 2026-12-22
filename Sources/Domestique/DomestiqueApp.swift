@@ -123,21 +123,27 @@ struct AppCommands: Commands {
         }
         // Replaces the system Close item, whose ⌘W would close the only window and so quit the app.
         CommandGroup(replacing: .saveItem) {
-            Button(app.settingsRoute == nil ? "Close Tab" : "Close Settings") {
+            Button(app.settingsRoute != nil ? "Close Settings" : app.showingBoard ? "Close Board" : "Close Tab") {
                 if app.settingsRoute != nil {
                     app.settingsRoute = nil
+                } else if app.showingBoard {
+                    app.showingBoard = false
                 } else {
                     app.selectedWorkspaceModel?.closeSelectedTab()
                 }
             }
             .keyboardShortcut("w", modifiers: .command)
-            .disabled(app.settingsRoute == nil && app.selectedWorkspaceModel == nil)
+            .disabled(app.settingsRoute == nil && !app.showingBoard && app.selectedWorkspaceModel == nil)
             Button("Close Window") { NSApp.keyWindow?.performClose(nil) }
                 .keyboardShortcut("w", modifiers: [.command, .shift])
         }
         CommandGroup(after: .sidebar) {
             Button("Search…") { app.showQuickOpen.toggle() }
                 .keyboardShortcut("k", modifiers: .command)
+            Button(app.showingBoard ? "Hide Issue Board" : "Show Issue Board") {
+                if app.showingBoard { app.showingBoard = false } else { app.showBoard() }
+            }
+            .keyboardShortcut("b", modifiers: [.command, .shift])
             Button("Toggle Sidebar") { app.sidebarVisible.toggle() }
                 .keyboardShortcut("\\", modifiers: .command)
             Button("Toggle Panel") { app.rightPanelVisible.toggle() }

@@ -4,7 +4,8 @@ import SwiftUI
 /// Dev tool: `DOMESTIQUE_SNAPSHOT_DIR=/tmp/shots swift run DomestiqueDev` opens each settings page in
 /// the real window, saves light and dark PNGs of it, and quits. Renders AppKit-backed controls
 /// (pickers, fields, switches) faithfully, unlike ImageRenderer, and needs no screen-recording access.
-/// DOMESTIQUE_SNAPSHOT_SCENE=agent-panel shows the right panel's To-dos and Artifacts tabs instead.
+/// DOMESTIQUE_SNAPSHOT_SCENE=agent-panel shows the right panel's To-dos and Artifacts tabs instead;
+/// DOMESTIQUE_SNAPSHOT_SCENE=board (with DOMESTIQUE_LINEAR_DEMO=1) the Linear board and its settings.
 @MainActor
 enum DevSnapshots {
     static var directory: URL? {
@@ -18,6 +19,10 @@ enum DevSnapshots {
             try? await Task.sleep(for: .seconds(2))
             guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { exit(1) }
             window.setContentSize(NSSize(width: 1240, height: 860))
+            if ProcessInfo.processInfo.environment["DOMESTIQUE_SNAPSHOT_SCENE"] == "board" {
+                await board(app: app, window: window, dir: dir)
+                exit(0)
+            }
             if ProcessInfo.processInfo.environment["DOMESTIQUE_SNAPSHOT_SCENE"] == "agent-panel" {
                 await agentPanel(app: app, window: window, dir: dir)
                 exit(0)
@@ -35,6 +40,24 @@ enum DevSnapshots {
                 }
             }
             exit(0)
+        }
+    }
+
+    /// The Linear board (plain, then with a larger issue open) and Settings → Linear.
+    private static func board(app: AppModel, window: NSWindow, dir: URL) async {
+        window.setContentSize(NSSize(width: 1480, height: 900))
+        for (appearanceName, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            NSApp.appearance = NSAppearance(named: appearance)
+            app.linear.selectedIssueID = nil
+            app.showBoard()
+            try? await Task.sleep(for: .seconds(1.2))
+            save(window, to: dir.appending(path: "board-\(appearanceName).png"))
+            app.linear.selectedIssueID = app.linear.issues.first { $0.hasChildren }?.id
+            try? await Task.sleep(for: .seconds(1.2))
+            save(window, to: dir.appending(path: "board-issue-\(appearanceName).png"))
+            app.settingsRoute = .linear
+            try? await Task.sleep(for: .seconds(1.2))
+            save(window, to: dir.appending(path: "linear-settings-\(appearanceName).png"))
         }
     }
 

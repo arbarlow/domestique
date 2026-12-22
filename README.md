@@ -73,6 +73,17 @@ Define setup scripts, long-running tasks and one-shot checks in a small `domesti
 
 <img src="docs/assets/screenshot-run.png" alt="The run dock streaming API and Web task logs while three agents report back" width="100%">
 
+### 🗂️ Linear board
+
+Connect Linear in **Settings → Linear** and your team's issues appear as a kanban board (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>B</kbd>), one column per workflow state.
+
+- Drag a card to another column to move the issue in Linear
+- **Start** on a card creates a workspace for it: the branch is the one Linear suggests (so its GitHub integration links the pull request), the issue becomes the first message, and the card shows what that workspace is doing
+- Larger issues list their sub-issues: tick the ones you want and start them **together** in one workspace or **one each**
+- A workspace's header shows the issues it's for, with a menu back to the board
+
+Connecting takes a personal API key and no other setup: **Connect Linear…** opens Linear's key page, and the key you create is picked up from the clipboard and kept in the Keychain. (A build that carries an OAuth client ID in `LinearOAuthClientID` also offers browser sign-in, using PKCE.)
+
 ### ☁️ Cloud workspaces (boat.dev)
 
 Run a workspace on a cloud sandbox instead of this Mac. Pick **This Mac** or **boat.dev** per repository (Repository settings → *Run new workspaces on*), or use <kbd>⇧</kbd><kbd>⌘</kbd><kbd>N</kbd> for a one-off cloud workspace.

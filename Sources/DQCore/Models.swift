@@ -127,6 +127,9 @@ public struct Workspace: Codable, Sendable, Identifiable, Hashable {
     public var trunkPushedCommit: String?
     /// Chat tabs closed in this workspace, most recent first, so they can be reopened (transcripts kept).
     public var closedTabs: [ClosedChatTab]?
+    /// The tracker issues (Linear) this workspace is for: the issue it was started from, then any
+    /// sub-issues grouped into it. nil = none (its branch name may still name one).
+    public var issues: [IssueLink]?
 
     public init(
         id: UUID = UUID(), repoID: UUID, name: String, branch: String, path: String, baseBranch: String,

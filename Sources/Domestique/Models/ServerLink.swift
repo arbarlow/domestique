@@ -753,6 +753,17 @@ final class ServerLink {
         }
     }
 
+    func renameWorkspace(_ ws: Workspace, title: String?, branch: String?) async throws {
+        let c = try await ready()
+        do {
+            upsertWorkspace(try await c.renameWorkspace(id: ws.id.protoID, title: title, branch: branch), sessions: nil)
+        } catch let e as ServerError where e.code == .unimplemented {
+            throw ServerError(
+                code: .unimplemented,
+                message: "\(displayName) runs an older Domestique server that can't rename workspaces. Update it and try again.")
+        }
+    }
+
     func deleteWorkspace(_ ws: Workspace) async throws {
         let c = try await ready()
         var req = Proto_DeleteWorkspace()

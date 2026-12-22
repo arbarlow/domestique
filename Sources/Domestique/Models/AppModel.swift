@@ -26,6 +26,12 @@ final class AppModel {
     var showQuickOpen = false
     /// "New workspace from pull request" sheet, for this repository.
     var pullRequestPickerRepo: Repository?
+    /// The Linear issue board takes the main area (like settings, it sits over the selected workspace).
+    var showingBoard = false
+    /// The Linear connection and its issues.
+    @ObservationIgnored private(set) var linear: LinearModel!
+    /// "Rename workspace" sheet, for this workspace.
+    var renamingWorkspaceID: UUID?
     // Layout (persisted)
     var sidebarVisible = UserDefaults.standard.object(forKey: "dq.sidebarVisible") as? Bool ?? true {
         didSet { UserDefaults.standard.set(sidebarVisible, forKey: "dq.sidebarVisible") }
@@ -71,6 +77,8 @@ final class AppModel {
 
     /// Checks GitHub Releases for newer CI builds; drives the sidebar's update button.
     let updater = Updater()
+    /// Checks This Mac's `claude` against the newest release; drives the sidebar's Claude Code prompt.
+    @ObservationIgnored private(set) var claudeCLI: ClaudeCLIUpdater!
 
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var hasPendingSave = false
@@ -100,6 +108,9 @@ final class AppModel {
         cloud = CloudMachines(app: self)
         server = ServerLink(app: self)
         server.start()
+        linear = LinearModel(app: self)
+        linear.start()
+        claudeCLI = ClaudeCLIUpdater(app: self)
         ServerDirectory.shared.update(state.settings.servers)
         Hosts.serverResolver = { h in ServerDirectory.shared.host(for: h) }
         for cfg in state.settings.servers { startServer(cfg) }
@@ -107,7 +118,11 @@ final class AppModel {
         // Coming back to the app (e.g. after editing domestique.toml elsewhere): re-check the config.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) {
             [weak self] _ in
-            MainActor.assumeIsolated { self?.selectedWorkspaceModel?.reloadConfigIfChanged() }
+            MainActor.assumeIsolated {
+                self?.selectedWorkspaceModel?.reloadConfigIfChanged()
+                self?.refreshModelsIfStale()
+                self?.claudeCLI.checkIfStale()
+            }
         }
         Task {
             await Store.shared.markLoaded(loaded)
@@ -115,8 +130,8 @@ final class AppModel {
         }
         startSync()
         updater.start()
-        Task { await loadCodexModels() }
-        Task { await loadClaudeModels() }
+        claudeCLI.start()
+        refreshModelsIfStale()
         Task { [weak self] in
             // Keep every open PR's checks fresh from launch, not only the workspace on screen.
             try? await Task.sleep(for: .seconds(2))
@@ -143,6 +158,7 @@ final class AppModel {
             case "agents": settingsRoute = .agents
             case "cloud", "sandboxes": settingsRoute = .servers
             case "servers": settingsRoute = .servers
+            case "linear": settingsRoute = .linear
             case "repo": settingsRoute = state.repositories.first.map { .repo($0.id) } ?? .general
             default: settingsRoute = .general
             }
@@ -205,6 +221,7 @@ final class AppModel {
             // A workspace being archived is closed off: it can't be reopened while teardown runs.
             if let newValue, archiving.contains(newValue) { return }
             settingsRoute = nil
+            showingBoard = false
             composerFocusRequest += 1
             if let newValue, let ws = workspace(newValue) { selectedRepoID = ws.repoID }
             guard state.selectedWorkspaceID != newValue else { return }
@@ -235,6 +252,17 @@ final class AppModel {
     func showProject(_ repo: Repository) {
         selectedWorkspaceID = nil
         selectedRepoID = repo.id
+    }
+
+    /// The Linear issue board (or, before Linear is connected, its settings page).
+    func showBoard() {
+        guard linear.isConnected else {
+            settingsRoute = .linear
+            return
+        }
+        settingsRoute = nil
+        showingBoard = true
+        linear.refreshIfStale()
     }
 
     /// Back to the Domestique welcome page.
@@ -583,9 +611,11 @@ final class AppModel {
     /// New workspace = fresh worktree branched from a just-fetched origin/<default>. Never from the local checkout.
     /// With `pullRequest`, the worktree is then moved to that PR's head: same-repo PRs keep their branch name
     /// (so pushing updates the PR and it's linked); fork PRs get a local `pr-<n>` branch instead.
+    /// With `issue`, the branch is the tracker's own name for the work, the workspace is linked to the
+    /// issues it covers, and the first chat starts from their brief.
     func createWorkspace(
         in repo: Repository, provider: ProviderKind? = nil, location: WorkspaceLocation? = nil,
-        pullRequest pr: PullRequestSummary? = nil
+        pullRequest pr: PullRequestSummary? = nil, issue start: IssueWorkStart? = nil
     ) async {
         let location = location ?? defaultLocation(for: repo)
         if isWorktree(location), !settings.preferences(for: server(of: location)).worktrees {
@@ -599,7 +629,8 @@ final class AppModel {
         let name = WorkspaceNames.next(excluding: used)
         let prefix = settings.branchPrefix.trimmingCharacters(in: .whitespaces)
         let branch: String =
-            if let pr, !pr.isCrossRepository, !pr.headRefName.isEmpty { pr.headRefName }
+            if let start { start.branch }
+            else if let pr, !pr.isCrossRepository, !pr.headRefName.isEmpty { pr.headRefName }
             else if let pr { prefix.isEmpty ? "pr-\(pr.number)" : "\(prefix)/pr-\(pr.number)" }
             else { prefix.isEmpty ? name : "\(prefix)/\(name)" }
         let linkPR = pr.map { !$0.isCrossRepository } ?? false
@@ -623,14 +654,22 @@ final class AppModel {
             provider: provider, model: defaultModel(for: provider), permissionMode: settings.defaultPermissionMode)
         tab.effort = defaultEffort(for: provider)
         if let pr { tab.title = "#\(pr.number) \(pr.title)" }
+        if let start { tab.title = start.tabTitle }
         var ws = Workspace(
             repoID: repo.id, name: name, branch: branch, path: path, baseBranch: repo.defaultBranch,
             portBase: portBase, state: .creating, prNumber: linkPR ? pr?.number : nil,
             prURL: linkPR ? pr?.url : nil, tabs: [tab], selectedTabID: tab.id)
         ws.host = target?.workspaceHost
+        ws.issues = start.map(\.issues)
         state.workspaces.append(ws)
-        selectedWorkspaceID = ws.id
+        if start?.select ?? true { selectedWorkspaceID = ws.id }
         scheduleSave()
+        if let start {
+            // Typed into the first chat; it's held until the worktree exists, like anything sent this early.
+            let chat = model(for: ws.id).chat(for: tab.id)
+            chat.draft = start.brief
+            if start.send { chat.send() }
+        }
 
         Trace.log("ws created, selected")
         if let target {
@@ -902,6 +941,27 @@ final class AppModel {
         return result
     }
 
+    private var modelsLoadedAt = Date.distantPast
+
+    /// Re-asks both providers for their model lists (at launch, then on returning to the app at most
+    /// every few minutes), so newly released models appear without a relaunch.
+    func refreshModelsIfStale() {
+        guard Date().timeIntervalSince(modelsLoadedAt) > 300 else { return }
+        modelsLoadedAt = Date()
+        Task { await loadCodexModels() }
+        Task { await loadClaudeModels() }
+    }
+
+    /// Re-asks one provider for its models now (after its CLI was updated).
+    func reloadModels(for provider: ProviderKind) {
+        Task {
+            switch provider {
+            case .claude: await loadClaudeModels()
+            case .codex: await loadCodexModels()
+            }
+        }
+    }
+
     private func loadClaudeModels() async {
         if server.isEnabled {
             if let models = await server.listModels(.claude) { updateModels(models, for: .claude) }
@@ -947,10 +1007,24 @@ final class AppModel {
     }
 }
 
+/// What a workspace started from a tracker issue needs beyond the usual.
+struct IssueWorkStart {
+    var branch: String
+    /// The issue it's for, then any sub-issues done alongside it.
+    var issues: [IssueLink]
+    var tabTitle: String
+    /// The first message: left in the composer, or sent when `send` is set.
+    var brief: String
+    var send = false
+    /// Switch to the new workspace (off when several are started at once).
+    var select = true
+}
+
 enum SettingsRoute: Hashable {
     case general
     case agents
     case servers
+    case linear
     case repo(UUID)
 }
 

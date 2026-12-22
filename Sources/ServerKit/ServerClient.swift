@@ -648,6 +648,17 @@ public actor ServerClient {
         return v
     }
 
+    /// Changes a workspace's title and/or branch (nil leaves either as it is).
+    public func renameWorkspace(id: String, title: String?, branch: String?) async throws -> Proto_Workspace {
+        var req = Proto_RenameWorkspace()
+        req.workspaceID = id
+        if let title { req.title = title }
+        if let branch { req.branch = branch }
+        let r = try await send(.renameWorkspace(req))
+        guard case .workspace(let v) = r.result else { throw unexpected(r) }
+        return v
+    }
+
     /// Answers once the worktree is back; the workspace is READY when its setup is done.
     public func restoreWorkspace(_ req: Proto_RestoreWorkspace) async throws -> Proto_Workspace {
         let r = try await send(.restoreWorkspace(req))
@@ -730,6 +741,24 @@ public actor ServerClient {
         let r = try await send(.listModels(req))
         guard case .models(let v) = r.result else { throw unexpected(r) }
         return v.models
+    }
+
+    /// The agent CLIs installed on the server, with the newest release of each.
+    public func agentCLIs(refresh: Bool = false) async throws -> [Proto_AgentCli] {
+        var req = Proto_GetAgentClis()
+        req.refresh = refresh
+        let r = try await send(.getAgentClis(req))
+        guard case .agentClis(let v) = r.result else { throw unexpected(r) }
+        return v.clis
+    }
+
+    /// Runs the CLI's updater on the server (can take a minute); answers with the CLIs afterwards.
+    public func updateAgentCLI(_ provider: Proto_Provider) async throws -> [Proto_AgentCli] {
+        var req = Proto_UpdateAgentCli()
+        req.provider = provider
+        let r = try await send(.updateAgentCli(req))
+        guard case .agentClis(let v) = r.result else { throw unexpected(r) }
+        return v.clis
     }
 
     public func transcript(sessionID: String, afterSeq: UInt64 = 0, limit: UInt32 = 0) async throws -> Proto_TranscriptPage {

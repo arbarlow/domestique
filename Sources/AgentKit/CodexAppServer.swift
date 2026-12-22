@@ -42,6 +42,7 @@ public actor CodexAppServer {
     private var handlers: [String: WeakHandler] = [:]
     private var starting: Task<Void, Error>?
     private var cachedModels: [ModelOption]?
+    private var modelsAt = Date.distantPast
     /// Account-level usage updates (not tied to a thread).
     public nonisolated let rateLimits: AsyncStream<RateLimitInfo>
     private let rateLimitContinuation: AsyncStream<RateLimitInfo>.Continuation
@@ -129,7 +130,8 @@ public actor CodexAppServer {
     }
 
     public func listModels() async throws -> [ModelOption] {
-        if let cachedModels { return cachedModels }
+        // Reused for a few minutes only, so newly released models show up without a restart.
+        if let cachedModels, Date().timeIntervalSince(modelsAt) < 600 { return cachedModels }
         let result = try await request("model/list", [:])
         let models = (result["data"]?.array ?? []).compactMap { m -> ModelOption? in
             if m["hidden"]?.bool == true { return nil }
@@ -141,6 +143,7 @@ public actor CodexAppServer {
                 isDefault: m["isDefault"]?.bool ?? false)
         }
         cachedModels = models
+        modelsAt = Date()
         return models
     }
 

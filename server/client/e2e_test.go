@@ -1256,3 +1256,60 @@ func TestServerInfoCountsLocalClients(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
+
+// Updating the agent CLI restarts idle agents right away and busy ones once their turn ends, so the
+// next message starts a fresh process (on the new version) that resumes the same conversation.
+func TestUpdateAgentCLIRestartsAgents(t *testing.T) {
+	e := newEnv(t)
+	c := e.dial()
+	cx := ctx(t)
+	_, session := setup(t, e, c)
+
+	clis, err := c.AgentCLIs(cx, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(clis) != 1 || !clis[0].UpdateAvailable || clis[0].InstalledVersion != "1.0.0" {
+		t.Fatalf("clis before update = %v", clis)
+	}
+
+	if _, err := c.Prompt(cx, session.Id, "hello", client.PromptOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	before := fake.Sessions()
+
+	// A turn is running while the update lands: it must finish undisturbed.
+	slow := make(chan *client.Turn, 1)
+	go func() {
+		turn, err := c.Prompt(cx, session.Id, "slow: long answer", client.PromptOptions{})
+		if err != nil {
+			t.Error(err)
+		}
+		slow <- turn
+	}()
+	time.Sleep(100 * time.Millisecond)
+	clis, err = c.UpdateAgentCLI(cx, domestiquev1.Provider_PROVIDER_CLAUDE)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clis[0].UpdateAvailable || clis[0].InstalledVersion != "1.1.0" {
+		t.Fatalf("clis after update = %v", clis)
+	}
+	turn := <-slow
+	for _, it := range turn.Items {
+		if it.GetError() != "" || it.GetTurnSummary().GetIsError() {
+			t.Fatalf("the running turn was disturbed: %v", it)
+		}
+	}
+	if got := fake.Sessions(); got != before {
+		t.Fatalf("an agent was started during the update: %d sessions, want %d", got, before)
+	}
+
+	// The turn ended, so the old process is gone and the next message starts a new one.
+	if _, err := c.Prompt(cx, session.Id, "after", client.PromptOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := fake.Sessions(); got != before+1 {
+		t.Fatalf("sessions after update = %d, want %d (a restarted agent)", got, before+1)
+	}
+}

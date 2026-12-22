@@ -191,6 +191,7 @@ struct QuickOpenView: View {
                 cmd("restore", "arrow.uturn.backward", "Restore \(ws.name)") { Task { await app.restore(ws) } }
             }
         }
+        cmd("board", "rectangle.split.3x1", app.linear.isConnected ? "Issue board" : "Connect Linear…", "⇧⌘B") { app.showBoard() }
         cmd("home", "house", "Home") { app.showHome() }
         cmd("settings", "gearshape", "Settings", "⌘,") { app.settingsRoute = .general }
         cmd("clone", "square.and.arrow.down", "Clone from GitHub…", "⌥⌘O") { app.showGitHubPicker = true }

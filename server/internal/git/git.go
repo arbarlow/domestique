@@ -236,6 +236,19 @@ func ValidBranchName(ctx context.Context, name string) bool {
 	return succeeds(ctx, "", "check-ref-format", "--branch", name)
 }
 
+// RenameBranch renames a local branch (worktrees on it follow) and drops its upstream, which still
+// names the old remote branch: the next push creates the new one.
+func RenameBranch(ctx context.Context, repoPath, from, to string) error {
+	if succeeds(ctx, repoPath, "show-ref", "--verify", "--quiet", "refs/heads/"+to) {
+		return fmt.Errorf("a branch named %s already exists", to)
+	}
+	if _, err := Run(ctx, repoPath, "branch", "-m", from, to); err != nil {
+		return err
+	}
+	_, _ = run(ctx, repoPath, "branch", "--unset-upstream", to)
+	return nil
+}
+
 // DeleteBranch force-deletes a local branch.
 func DeleteBranch(ctx context.Context, repoPath, branch string) error {
 	_, err := Run(ctx, repoPath, "branch", "-D", branch)

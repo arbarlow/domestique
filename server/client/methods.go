@@ -277,6 +277,24 @@ func (c *Client) Models(ctx context.Context, p domestiquev1.Provider) ([]*domest
 	return r.GetModels().GetModels(), nil
 }
 
+// AgentCLIs reports the installed agent CLIs and their newest releases.
+func (c *Client) AgentCLIs(ctx context.Context, refresh bool) ([]*domestiquev1.AgentCli, error) {
+	r, err := c.Do(ctx, &domestiquev1.Request{Command: &domestiquev1.Request_GetAgentClis{GetAgentClis: &domestiquev1.GetAgentClis{Refresh: refresh}}})
+	if err != nil {
+		return nil, err
+	}
+	return r.GetAgentClis().GetClis(), nil
+}
+
+// UpdateAgentCLI runs p's updater on the server and returns the CLIs afterwards.
+func (c *Client) UpdateAgentCLI(ctx context.Context, p domestiquev1.Provider) ([]*domestiquev1.AgentCli, error) {
+	r, err := c.Do(ctx, &domestiquev1.Request{Command: &domestiquev1.Request_UpdateAgentCli{UpdateAgentCli: &domestiquev1.UpdateAgentCli{Provider: p}}})
+	if err != nil {
+		return nil, err
+	}
+	return r.GetAgentClis().GetClis(), nil
+}
+
 // Transcript fetches the whole persisted transcript (paging internally).
 func (c *Client) Transcript(ctx context.Context, sessionID string) (*Transcript, error) {
 	var entries []*domestiquev1.TranscriptEntry

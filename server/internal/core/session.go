@@ -42,6 +42,9 @@ type Session struct {
 	turnStartedAt time.Time
 	lastCost      float64
 	closed        bool
+	// The agent CLI was updated while this session's process was busy: stop it once it's idle, so
+	// the next message resumes on the new version.
+	restartPending bool
 }
 
 func newSession(server *Server, meta *domestiquev1.Session) *Session {
@@ -222,6 +225,37 @@ func (r *Session) shutdown() {
 	r.stream.closeAll()
 }
 
+// RestartAgent stops the agent process so the next message resumes on a freshly started CLI (after an
+// update). A busy agent is left alone until it goes idle.
+func (r *Session) RestartAgent() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.session == nil {
+		return
+	}
+	r.restartPending = true
+	r.restartIfIdleLocked()
+}
+
+// restartIfIdleLocked stops the agent if a restart is pending and nothing is running. Stopping is
+// quiet: the process exits on SIGTERM, which isn't reported as an error, and the transcript stays.
+func (r *Session) restartIfIdleLocked() {
+	s := r.session
+	if !r.restartPending || s == nil || r.closed {
+		return
+	}
+	if r.meta.Activity != domestiquev1.SessionActivity_SESSION_ACTIVITY_IDLE || len(r.pending) > 0 {
+		return
+	}
+	if b, ok := s.(agent.Busy); ok && b.Busy() {
+		return
+	}
+	r.restartPending = false
+	r.flushDirtyLocked()
+	r.session = nil
+	go s.Shutdown()
+}
+
 // stopAgent stops the agent process but keeps the session usable (next Send resumes).
 func (r *Session) stopAgent() {
 	r.mu.Lock()
@@ -338,6 +372,7 @@ func (r *Session) handle(s agent.Session, ev agent.Event) {
 		r.setActivityLocked(domestiquev1.SessionActivity_SESSION_ACTIVITY_IDLE)
 		r.publishLocked(&domestiquev1.Event{Payload: &domestiquev1.Event_TurnEnded{TurnEnded: &domestiquev1.TurnEnded{Summary: sum}}})
 		r.server.markUnread(r.meta.WorkspaceId)
+		r.restartIfIdleLocked()
 	case agent.Status:
 		r.meta.Status = e.Text
 		r.server.publishSession(proto.Clone(r.meta).(*domestiquev1.Session))
@@ -350,6 +385,9 @@ func (r *Session) handle(s agent.Session, ev agent.Event) {
 			r.recordTaskResultLocked(t)
 		}
 		r.publishLocked(&domestiquev1.Event{Payload: &domestiquev1.Event_Task{Task: t}})
+		if t.Status != domestiquev1.AgentTaskStatus_AGENT_TASK_STATUS_RUNNING {
+			r.restartIfIdleLocked() // the last background task finishing frees the agent
+		}
 	case agent.AutoTurnStarted:
 		r.upsertLocked(&domestiquev1.TranscriptItem{
 			Id: "trigger-" + uuid.NewString(), TimestampMs: time.Now().UnixMilli(),
@@ -362,6 +400,7 @@ func (r *Session) handle(s agent.Session, ev agent.Event) {
 		r.publishLocked(&domestiquev1.Event{Payload: &domestiquev1.Event_RateLimit{RateLimit: proto.Clone(e.Info).(*domestiquev1.RateLimit)}})
 	case agent.Exited:
 		r.session = nil
+		r.restartPending = false
 		go s.Shutdown()
 		r.turnStartedAt = time.Time{}
 		clear(r.pending)

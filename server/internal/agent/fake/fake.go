@@ -43,6 +43,34 @@ func Register(r *agent.Registry) {
 	r.Register(domestiquev1.Provider_PROVIDER_CLAUDE, New, func(context.Context) ([]*domestiquev1.ModelOption, error) {
 		return []*domestiquev1.ModelOption{{Id: "fake-1", DisplayName: "Fake 1", IsDefault: true}}, nil
 	})
+	r.RegisterCLI(domestiquev1.Provider_PROVIDER_CLAUDE, &CLI{})
+}
+
+// CLI is a pretend installed CLI: version 1.0.0 until Update moves it to the latest, 1.1.0.
+type CLI struct {
+	mu        sync.Mutex
+	installed string
+}
+
+const fakeLatest = "1.1.0"
+
+func (c *CLI) Status(context.Context, string, bool) *domestiquev1.AgentCli {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.installed == "" {
+		c.installed = "1.0.0"
+	}
+	return &domestiquev1.AgentCli{
+		Provider: domestiquev1.Provider_PROVIDER_CLAUDE, InstalledVersion: c.installed, LatestVersion: fakeLatest,
+		UpdateAvailable: c.installed != fakeLatest,
+	}
+}
+
+func (c *CLI) Update(context.Context, string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.installed = fakeLatest
+	return nil
 }
 
 func (s *Session) Provider() domestiquev1.Provider { return domestiquev1.Provider_PROVIDER_CLAUDE }

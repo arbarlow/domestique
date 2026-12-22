@@ -25,6 +25,8 @@ struct RootView: View {
                 Group {
                     if let route = app.settingsRoute {
                         SettingsPage(route: route)
+                    } else if app.showingBoard {
+                        IssueBoardView()
                     } else if let model {
                         WorkspaceDetailView(model: model)
                             .id(model.id)
@@ -38,7 +40,7 @@ struct RootView: View {
                 .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
                 .background(Theme.canvas)
 
-                if app.rightPanelVisible, app.settingsRoute == nil, let model {
+                if app.rightPanelVisible, app.settingsRoute == nil, !app.showingBoard, let model {
                     ResizeHandle(axis: .horizontal) { dx in
                         let maxW = max(360, geo.size.width - (app.sidebarVisible ? sidebarWidth : 0) - 420)
                         rightWidth = min(maxW, max(340, rightWidth - dx))
@@ -56,8 +58,13 @@ struct RootView: View {
         .animation(.snappy(duration: 0.22), value: app.sidebarVisible)
         .animation(.snappy(duration: 0.22), value: app.rightPanelVisible)
         .animation(.snappy(duration: 0.18), value: app.settingsRoute)
+        .animation(.snappy(duration: 0.18), value: app.showingBoard)
         .sheet(isPresented: $app.showGitHubPicker) { GitHubRepoPicker() }
         .sheet(item: $app.pullRequestPickerRepo) { repo in PullRequestPicker(repo: repo) }
+        .sheet(item: Binding(
+            get: { app.renamingWorkspaceID.flatMap { app.workspace($0) } },
+            set: { app.renamingWorkspaceID = $0?.id }
+        )) { ws in RenameWorkspaceSheet(workspace: ws) }
         .overlay(alignment: .bottom) {
             if let toast = app.toast {
                 ToastView(text: toast)

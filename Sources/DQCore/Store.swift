@@ -139,6 +139,14 @@ public struct AppSettings: Codable, Sendable, Hashable {
         carPreferenceMap?[server.key] ?? ServerPreferences()
     }
 
+    /// Linear preferences. Optional so settings saved before the integration still decode.
+    public var linearSettings: LinearSettings?
+
+    public var linear: LinearSettings {
+        get { linearSettings ?? LinearSettings() }
+        set { linearSettings = newValue == LinearSettings() ? nil : newValue }
+    }
+
     public mutating func setPreferences(_ p: ServerPreferences, for server: SandboxProviderHome) {
         var map = carPreferenceMap ?? [:]
         map[server.key] = p == ServerPreferences() ? nil : p
