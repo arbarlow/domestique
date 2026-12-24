@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    # Self-hosted: GitHub's macOS runners are short on capacity and cancel jobs they can't place in 15 minutes.
+    runs-on: [self-hosted, macOS, ARM64, domestique]
     timeout-minutes: 45
     # A newer push supersedes this one: cancel any in-flight build and only build the latest commit.
     concurrency:
@@ -26,10 +27,8 @@ jobs:
         with:
           fetch-depth: 0  # full history + tags, for the changelog since the previous build
 
-      - name: Select newest Xcode
+      - name: Show toolchain
         run: |
-          XCODE="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
-          sudo xcode-select -s "$XCODE"
           xcodebuild -version
           swift --version
 
