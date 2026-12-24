@@ -522,8 +522,11 @@ private struct ModelPickerList: View {
     }
 
     private func pick(_ e: Entry) {
-        if e.provider != tab.provider { chat.setProvider(e.provider) }
-        chat.setModel(e.modelID)
+        if e.provider != tab.provider {
+            chat.setProvider(e.provider, model: e.modelID)
+        } else {
+            chat.setModel(e.modelID)
+        }
         done()
     }
 }

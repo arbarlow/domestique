@@ -270,6 +270,36 @@ struct IntegrationTests {
         await c.close()
     }
 
+    /// Switching an empty chat to another agent: its session is closed and reopened under the same id.
+    @Test func sessionIsReplacedUnderTheSameID() async throws {
+        defer { server.cleanup() }
+        let c = client()
+        try await c.connect()
+        var add = Proto_AddRepository()
+        add.path = try server.makeGitRepo().path
+        var create = Proto_CreateWorkspace()
+        create.repositoryID = try await c.addRepository(add).id
+        var open = Proto_OpenSession()
+        open.workspaceID = try await c.createWorkspace(create).id
+        open.id = UUID().protoID
+        open.provider = .claude
+        let id = try await c.openSession(open).id
+        let sub = try await c.subscribeServer()
+        let events = EventReader(sub)
+
+        try await c.closeSession(id: id)
+        open.provider = .codex
+        open.model = "gpt-b"
+        let replaced = try await c.openSession(open)
+        #expect(replaced.id == id && replaced.provider == .codex && replaced.model == "gpt-b")
+        _ = try await events.first { if case .sessionRemoved(id) = $0.payload { true } else { false } }
+        let upserted = try await events.first { if case .sessionUpserted(let r) = $0.payload { r.id == id } else { false } }
+        guard case .sessionUpserted(let r) = upserted.payload else { return }
+        #expect(r.provider == .codex && r.model == "gpt-b")
+        sub.cancel()
+        await c.close()
+    }
+
     // MARK: Import and replay
 
     static func importRequest(repoID: String, path: String, sessionID: String, items: [TranscriptItem]) -> Proto_ImportWorkspace {

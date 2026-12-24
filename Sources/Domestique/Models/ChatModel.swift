@@ -442,13 +442,17 @@ final class ChatModel {
     }
 
     /// Only allowed before the first message: the provider owns the conversation after that.
-    func setProvider(_ provider: ProviderKind) {
+    /// Takes the model too: a `setModel` right after would race the session being replaced, and either
+    /// lose the tab or fail against the closed session.
+    func setProvider(_ provider: ProviderKind, model: String?) {
         guard !hasMessages, tab?.provider != provider else { return }
         shutdown()
+        var effort = workspace.app.defaultEffort(for: provider)
+        if let e = effort, let option = workspace.app.resolvedModel(provider, model), !option.efforts.contains(e) { effort = nil }
         updateTab {
             $0.provider = provider
-            $0.model = workspace.app.defaultModel(for: provider)
-            $0.effort = workspace.app.defaultEffort(for: provider)
+            $0.model = model
+            $0.effort = effort
             $0.providerSessionID = nil
         }
         if viaServer, let tab {
