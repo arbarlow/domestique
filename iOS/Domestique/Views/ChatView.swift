@@ -249,11 +249,16 @@ private struct ModelMenu: View {
         Menu {
             ForEach(providers) { p in
                 Section(p.displayName) {
-                    ForEach(chat.server.models[p] ?? []) { m in
+                    let models = chat.server.models[p] ?? []
+                    ForEach(models.withoutDefaultDuplicates) { m in
                         Button {
                             if p == chat.provider { chat.update(model: m.id) } else { switchProvider(p, m.id) }
                         } label: {
-                            checked(p == chat.provider && m.id == chat.currentModel?.id, m.displayName)
+                            checked(
+                                p == chat.provider
+                                    && (m.id == chat.currentModel?.id
+                                        || (m.isDefault && models.isDefaultModel(chat.currentModel?.id))),
+                                m.displayName)
                         }
                     }
                 }

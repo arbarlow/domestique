@@ -913,9 +913,9 @@ final class AppModel {
         return all.first { $0.id == id }?.displayName ?? id
     }
 
-    /// Selectable models (the synthetic Claude "default" entry is represented by the Default row).
+    /// Selectable models besides the default, which pickers show as their own Default row.
     func pickableModels(for provider: ProviderKind) -> [ModelOption] {
-        models(for: provider).filter { $0.id != "default" }
+        models(for: provider).filter { !models(for: provider).isDefaultModel($0.id) }
     }
 
     func updateModels(_ models: [ModelOption], for provider: ProviderKind) {

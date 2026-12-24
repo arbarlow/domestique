@@ -417,11 +417,18 @@ private struct ProviderDefaults: View {
     @Binding var model: String?
     @Binding var effort: String?
 
+    /// The default model picked by its own id ("opus") shows as the Default row, its only entry.
+    private var modelSelection: Binding<String?> {
+        Binding(
+            get: { app.models(for: provider).isDefaultModel(model) ? nil : model },
+            set: { model = $0 })
+    }
+
     var body: some View {
         let resolved = app.resolvedModel(provider, model)
         SettingsSection(title: provider.displayName) {
             SettingsRow(title: "Model") {
-                Picker("", selection: $model) {
+                Picker("", selection: modelSelection) {
                     Text("Default · \(app.modelLabel(provider, nil))").tag(String?.none)
                     ForEach(app.pickableModels(for: provider)) { Text($0.displayName).tag(Optional($0.id)) }
                 }

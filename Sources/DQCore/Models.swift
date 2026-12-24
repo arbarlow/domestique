@@ -583,6 +583,21 @@ public struct ModelOption: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
+extension [ModelOption] {
+    /// The list with the default model once. Claude reports its default twice, as "default" and under
+    /// its own id ("opus"); only the first is kept. Look ids up in the full list: chats may hold either.
+    public var withoutDefaultDuplicates: [ModelOption] {
+        filter { $0.isDefault || !isDefaultModel($0.id) }
+    }
+
+    /// Whether `id` is the model the provider's default resolves to (nil = the default itself).
+    public func isDefaultModel(_ id: String?) -> Bool {
+        guard let id else { return true }
+        guard let model = first(where: { $0.id == id }) else { return false }
+        return model.isDefault || model.displayName == first(where: \.isDefault)?.displayName
+    }
+}
+
 /// How a repository is drawn in the sidebar and headers.
 public struct RepoIcon: Codable, Sendable, Hashable {
     public enum Kind: String, Codable, Sendable, CaseIterable { case monogram, symbol, emoji, image }

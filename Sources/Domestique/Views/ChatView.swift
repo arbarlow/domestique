@@ -435,7 +435,7 @@ private struct ModelPickerList: View {
     }
 
     private func row(_ e: Entry) -> some View {
-        let selected = e.provider == tab.provider && e.modelID == tab.model
+        let selected = isCurrent(e)
         let isHighlighted = highlightedEntry?.id == e.id
         return Button {
             pick(e)
@@ -484,6 +484,12 @@ private struct ModelPickerList: View {
         }
     }
 
+    /// A chat set to the default model by its own id ("opus") is on the default row.
+    private func isCurrent(_ e: Entry) -> Bool {
+        guard e.provider == tab.provider else { return false }
+        return e.modelID == tab.model || (e.modelID == nil && app.models(for: e.provider).isDefaultModel(tab.model))
+    }
+
     private var filtered: [Entry] {
         let terms = query.lowercased().split(separator: " ").map(String.init)
         guard !terms.isEmpty else { return entries }
@@ -504,7 +510,7 @@ private struct ModelPickerList: View {
     private var highlightedEntry: Entry? {
         let list = filtered
         if let highlighted, let e = list.first(where: { $0.id == highlighted }) { return e }
-        if query.isEmpty { return list.first { $0.provider == tab.provider && $0.modelID == tab.model } ?? list.first }
+        if query.isEmpty { return list.first(where: isCurrent) ?? list.first }
         return list.first
     }
 
