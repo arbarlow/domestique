@@ -701,13 +701,13 @@ private struct Shimmer: ViewModifier {
                     )
                     .frame(width: geo.size.width * 0.5)
                     .offset(x: phase * geo.size.width * 1.5)
+                    // Scoped to the gradient: withAnimation would loop any layout change in the same update.
+                    .animation(.linear(duration: 1.6).repeatForever(autoreverses: false), value: phase)
                 }
                 .mask(content)
                 .allowsHitTesting(false)
             }
-            .onAppear {
-                withAnimation(.linear(duration: 1.6).repeatForever(autoreverses: false)) { phase = 1 }
-            }
+            .onAppear { phase = 1 }
     }
 }
 
