@@ -118,6 +118,8 @@ type Session struct {
 	usageIn, usageOut int64
 	approvalCounter   int
 	pending           map[string]*pendingApproval
+	// subagents holds the cards of subagents still running, by item id.
+	subagents map[string]*domestiquev1.TranscriptItem
 }
 
 var _ agent.Session = (*Session)(nil)
@@ -138,6 +140,8 @@ func newSession(cfg agent.Config, server *AppServer) *Session {
 		cfg:      cfg,
 		threadID: cfg.ResumeSessionID,
 		pending:  map[string]*pendingApproval{},
+
+		subagents: map[string]*domestiquev1.TranscriptItem{},
 	}
 }
 
@@ -390,6 +394,25 @@ func (s *Session) Shutdown() {
 
 // MARK: notifications
 
+func (s *Session) trackSubagentLocked(item *domestiquev1.TranscriptItem) {
+	if item.GetTool().GetStatus() == domestiquev1.ToolStatus_TOOL_STATUS_RUNNING {
+		s.subagents[item.Id] = item
+	} else {
+		delete(s.subagents, item.Id)
+	}
+}
+
+// stopSubagentsLocked settles cards left running when the turn ends: Codex sends no activity for a
+// subagent that errors. One that outlives the turn still turns completed when it finishes.
+func (s *Session) stopSubagentsLocked() {
+	for _, item := range s.subagents {
+		stopped := proto.Clone(item).(*domestiquev1.TranscriptItem)
+		stopped.GetTool().Status = domestiquev1.ToolStatus_TOOL_STATUS_DECLINED
+		s.emit(agent.Upsert{Item: stopped})
+	}
+	clear(s.subagents)
+}
+
 func (s *Session) rateLimit(rl *domestiquev1.RateLimit) { s.emit(agent.RateLimit{Info: rl}) }
 
 func (s *Session) handleNotification(method string, params ts.JSON) {
@@ -421,10 +444,14 @@ func (s *Session) handleNotification(method string, params ts.JSON) {
 		} else if status == "interrupted" {
 			summary.Message = "Interrupted"
 		}
+		s.stopSubagentsLocked()
 		s.emit(agent.Status{})
 		s.emit(agent.TurnEnded{Summary: summary})
 	case "item/started", "item/completed":
 		if item := ts.CodexItem(params.Get("item")); item != nil {
+			if params.Path("item", "type").S() == "subAgentActivity" {
+				s.trackSubagentLocked(item)
+			}
 			s.emit(agent.Upsert{Item: item})
 		}
 	case "item/agentMessage/delta", "item/reasoning/summaryTextDelta", "item/commandExecution/outputDelta", "item/plan/delta":
@@ -473,6 +500,7 @@ func (s *Session) serverExited(message string) {
 	s.attached = false
 	pending := s.pending
 	s.pending = map[string]*pendingApproval{}
+	s.stopSubagentsLocked()
 	if s.turnID != "" {
 		s.turnID = ""
 		s.emit(agent.TurnEnded{Summary: &domestiquev1.TurnSummary{IsError: true, Message: "Codex exited"}})

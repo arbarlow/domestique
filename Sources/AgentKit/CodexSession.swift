@@ -169,6 +169,7 @@ public actor CodexSession: AgentSession, CodexThreadHandler {
             turnID = params["turn"]?["id"]?.string ?? turnID
         case "turn/completed":
             turnID = nil
+            stopSubagents()
             let turn = params["turn"]
             let errorMessage = turn?["error"]?["message"]?.string
             let status = turn?["status"]?.string
@@ -180,9 +181,12 @@ public actor CodexSession: AgentSession, CodexThreadHandler {
                         outputTokens: lastUsage?.output, isError: errorMessage != nil || status == "failed",
                         message: errorMessage ?? (status == "interrupted" ? "Interrupted" : nil))))
         case "item/started", "item/completed":
-            guard let item = params["item"], let id = item["id"]?.string,
+            guard let item = params["item"], let id = ToolSummaries.codexItemID(item),
                 let kind = ToolSummaries.codexItem(item)
             else { return }
+            if item["type"]?.string == "subAgentActivity", case .tool(let call) = kind {
+                subagents[id] = call.status == .running ? call : nil
+            }
             emit(.upsert(TranscriptItem(id: id, kind: kind)))
         case "item/agentMessage/delta", "item/reasoning/summaryTextDelta", "item/commandExecution/outputDelta",
             "item/plan/delta":
@@ -213,8 +217,22 @@ public actor CodexSession: AgentSession, CodexThreadHandler {
         }
     }
 
+    /// Subagents still running, by item id.
+    private var subagents: [String: ToolCall] = [:]
+
+    /// Settles cards left running when the turn ends: Codex sends no activity for a subagent that
+    /// errors. One that outlives the turn still turns completed when it finishes.
+    private func stopSubagents() {
+        for (id, var call) in subagents {
+            call.status = .declined
+            emit(.upsert(TranscriptItem(id: id, kind: .tool(call))))
+        }
+        subagents = [:]
+    }
+
     func serverExited(message: String?) async {
         attached = false
+        stopSubagents()
         if turnID != nil {
             turnID = nil
             emit(.turnEnded(TurnSummary(isError: true, message: "Codex exited")))

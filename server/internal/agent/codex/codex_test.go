@@ -301,6 +301,38 @@ func TestTurnLifecycle(t *testing.T) {
 	expect(t, "failed", collect(t, s), []string{"turnStarted", `status ""`, `turnEnded error=true msg="usage limit" in=120 out=7`})
 }
 
+func TestSubagentCardsSettle(t *testing.T) {
+	srv, spawned := newFake(standard)
+	defer srv.Shutdown()
+	s := newSession(agent.Config{Cwd: "/w"}, srv)
+	defer s.Shutdown()
+	if err := s.Send(context.Background(), "delegate", nil); err != nil {
+		t.Fatal(err)
+	}
+	collect(t, s)
+	activity := func(id, kind, name string) string {
+		return fmt.Sprintf(`{"method":"item/completed","params":{"threadId":"thr_1","item":{"type":"subAgentActivity","id":%q,"kind":%q,"agentThreadId":"t-%s","agentPath":"/root/%s"}}}`, id, kind, name, name)
+	}
+	f := (*spawned)[0]
+	f.feed(
+		activity("call_1", "started", "quick"),
+		activity("call_2", "started", "slow"),
+		activity("call_3", "interacted", "quick"),
+		activity("subagent-completed-a", "completed", "quick"),
+		`{"method":"turn/completed","params":{"threadId":"thr_1","turn":{"id":"turn_1","status":"completed"}}}`,
+		activity("subagent-completed-b", "completed", "slow"),
+	)
+	expect(t, "events", collect(t, s), []string{
+		`upsert subagent-t-quick tool Agent "quick" RUNNING`,
+		`upsert subagent-t-slow tool Agent "slow" RUNNING`,
+		`upsert subagent-t-quick tool Agent "quick" COMPLETED`,
+		`upsert subagent-t-slow tool Agent "slow" DECLINED`, // no word from it by the end of the turn
+		`status ""`,
+		"turnEnded error=false",
+		`upsert subagent-t-slow tool Agent "slow" COMPLETED`,
+	})
+}
+
 func TestSteerAndQueue(t *testing.T) {
 	steerFails := false
 	srv, spawned := newFake(func(f *fakeServer, method string, params ts.JSON) (string, string) {

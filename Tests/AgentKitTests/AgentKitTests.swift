@@ -28,6 +28,19 @@ import Testing
         #expect(call.output == "boom")
     }
 
+    @Test func codexSubagentActivityResolvesOneCard() throws {
+        func activity(_ id: String, _ kind: String) throws -> JSONValue {
+            try JSONValue.parse(
+                #"{"type":"subAgentActivity","id":"\#(id)","kind":"\#(kind)","agentThreadId":"t1","agentPath":"/root/reviewer"}"#)
+        }
+        let started = try activity("call_1", "started")
+        let completed = try activity("subagent-completed-x", "completed")
+        #expect(ToolSummaries.codexItemID(started) == ToolSummaries.codexItemID(completed))
+        #expect(ToolSummaries.codexItem(started) == .tool(ToolCall(name: "Agent", summary: "reviewer", status: .running)))
+        #expect(ToolSummaries.codexItem(completed) == .tool(ToolCall(name: "Agent", summary: "reviewer", status: .completed)))
+        #expect(ToolSummaries.codexItem(try activity("call_2", "interacted")) == nil)
+    }
+
     @Test func mapsClaudeTools() throws {
         let bash = ToolSummaries.claudeTool(name: "Bash", input: ["command": "git status"])
         #expect(bash.summary == "git status")

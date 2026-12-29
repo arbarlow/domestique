@@ -320,7 +320,28 @@ func CodexItem(item JSON) *domestiquev1.TranscriptItem {
 			q = item.Path("action", "query").S()
 		}
 		return tool(&domestiquev1.ToolCall{Name: "WebSearch", Summary: q, Status: domestiquev1.ToolStatus_TOOL_STATUS_COMPLETED})
-	case "collabAgentToolCall", "subAgentActivity":
+	case "subAgentActivity":
+		// A one-off event with a kind and no status. "completed" has its own item id, so key the card
+		// by the subagent's thread for it to resolve the "started" one.
+		if thread, ok := item.Get("agentThreadId").Str(); ok {
+			out.Id = "subagent-" + thread
+		}
+		call := &domestiquev1.ToolCall{Name: "Agent", Summary: "Subagent"}
+		if p := item.Get("agentPath").S(); p != "" {
+			call.Summary = p[strings.LastIndex(p, "/")+1:]
+		}
+		switch item.Get("kind").S() {
+		case "started":
+			call.Status = domestiquev1.ToolStatus_TOOL_STATUS_RUNNING
+		case "completed":
+			call.Status = domestiquev1.ToolStatus_TOOL_STATUS_COMPLETED
+		case "interrupted":
+			call.Status = domestiquev1.ToolStatus_TOOL_STATUS_DECLINED
+		default:
+			return nil // "interacted": a message to a subagent that already has a card
+		}
+		return tool(call)
+	case "collabAgentToolCall":
 		summary := typ
 		if p, ok := item.Get("prompt").Str(); ok {
 			summary = prefix(p, 80)
@@ -381,7 +402,7 @@ func CodexStatus(s string) domestiquev1.ToolStatus {
 		return domestiquev1.ToolStatus_TOOL_STATUS_COMPLETED
 	case "failed":
 		return domestiquev1.ToolStatus_TOOL_STATUS_FAILED
-	case "declined":
+	case "declined", "interrupted":
 		return domestiquev1.ToolStatus_TOOL_STATUS_DECLINED
 	default:
 		return domestiquev1.ToolStatus_TOOL_STATUS_RUNNING

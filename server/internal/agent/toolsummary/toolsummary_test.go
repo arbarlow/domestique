@@ -169,6 +169,19 @@ func TestCodexItem(t *testing.T) {
 		{"collab agent", `{"type":"collabAgentToolCall","id":"c","status":"completed"}`,
 			&domestiquev1.TranscriptItem{Id: "c", Kind: &domestiquev1.TranscriptItem_Tool{Tool: &domestiquev1.ToolCall{
 				Name: "Agent", Summary: "collabAgentToolCall", Status: domestiquev1.ToolStatus_TOOL_STATUS_COMPLETED}}}},
+		{"collab agent interrupted", `{"type":"collabAgentToolCall","id":"c","prompt":"Look","status":"interrupted"}`,
+			&domestiquev1.TranscriptItem{Id: "c", Kind: &domestiquev1.TranscriptItem_Tool{Tool: &domestiquev1.ToolCall{
+				Name: "Agent", Summary: "Look", Status: domestiquev1.ToolStatus_TOOL_STATUS_DECLINED}}}},
+		{"subagent started", `{"type":"subAgentActivity","id":"call_1","kind":"started","agentThreadId":"t1","agentPath":"/root/reviewer"}`,
+			&domestiquev1.TranscriptItem{Id: "subagent-t1", Kind: &domestiquev1.TranscriptItem_Tool{Tool: &domestiquev1.ToolCall{
+				Name: "Agent", Summary: "reviewer", Status: domestiquev1.ToolStatus_TOOL_STATUS_RUNNING}}}},
+		{"subagent messaged", `{"type":"subAgentActivity","id":"call_2","kind":"interacted","agentThreadId":"t1","agentPath":"/root/reviewer"}`, nil},
+		{"subagent completed", `{"type":"subAgentActivity","id":"subagent-completed-x","kind":"completed","agentThreadId":"t1","agentPath":"/root/reviewer"}`,
+			&domestiquev1.TranscriptItem{Id: "subagent-t1", Kind: &domestiquev1.TranscriptItem_Tool{Tool: &domestiquev1.ToolCall{
+				Name: "Agent", Summary: "reviewer", Status: domestiquev1.ToolStatus_TOOL_STATUS_COMPLETED}}}},
+		{"subagent interrupted", `{"type":"subAgentActivity","id":"call_3","kind":"interrupted","agentThreadId":"t1","agentPath":"/root/reviewer"}`,
+			&domestiquev1.TranscriptItem{Id: "subagent-t1", Kind: &domestiquev1.TranscriptItem_Tool{Tool: &domestiquev1.ToolCall{
+				Name: "Agent", Summary: "reviewer", Status: domestiquev1.ToolStatus_TOOL_STATUS_DECLINED}}}},
 		{"compaction", `{"type":"contextCompaction","id":"k"}`,
 			&domestiquev1.TranscriptItem{Id: "k", Kind: &domestiquev1.TranscriptItem_Notice{Notice: "Context compacted"}}},
 		{"image view", `{"type":"imageView","id":"i","path":"/p.png"}`,

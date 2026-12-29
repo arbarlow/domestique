@@ -106,6 +106,15 @@ enum ToolSummaries {
 
     // MARK: Codex
 
+    /// A subagent's "completed" activity has its own item id, so its card is keyed by the subagent's
+    /// thread for it to resolve the "started" one.
+    static func codexItemID(_ item: JSONValue) -> String? {
+        if item["type"]?.string == "subAgentActivity", let thread = item["agentThreadId"]?.string {
+            return "subagent-\(thread)"
+        }
+        return item["id"]?.string
+    }
+
     static func codexItem(_ item: JSONValue) -> TranscriptItem.Kind? {
         guard let type = item["type"]?.string else { return nil }
         switch type {
@@ -166,7 +175,18 @@ enum ToolSummaries {
                 ToolCall(
                     name: "WebSearch", summary: item["query"]?.string ?? item["action"]?["query"]?.string ?? "",
                     status: .completed))
-        case "collabAgentToolCall", "subAgentActivity":
+        case "subAgentActivity":
+            // A one-off event with a kind and no status; see `codexItemID` for how they pair up.
+            let status: ToolCall.Status
+            switch item["kind"]?.string {
+            case "started": status = .running
+            case "completed": status = .completed
+            case "interrupted": status = .declined
+            default: return nil  // "interacted": a message to a subagent that already has a card
+            }
+            let name = item["agentPath"]?.string?.split(separator: "/").last.map(String.init)
+            return .tool(ToolCall(name: "Agent", summary: name ?? "Subagent", status: status))
+        case "collabAgentToolCall":
             return .tool(
                 ToolCall(
                     name: "Agent", summary: item["prompt"]?.string.map { String($0.prefix(80)) } ?? type,
@@ -198,7 +218,7 @@ enum ToolSummaries {
         switch s {
         case "completed": .completed
         case "failed": .failed
-        case "declined": .declined
+        case "declined", "interrupted": .declined
         default: .running
         }
     }
